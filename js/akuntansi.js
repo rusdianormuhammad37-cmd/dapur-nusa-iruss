@@ -264,7 +264,7 @@ function renderAkuntansi() {
       : `
           <tr class="is-row-item">
             <td class="is-indent" style="color: var(--text-muted); font-style: italic;">Belum ada beban operasional tercatat</td>
-            <td class="text-right">Rp 0</td>
+            <td class="text-right">Rp&nbsp;0</td>
           </tr>
         `;
 
@@ -553,14 +553,14 @@ function exportJurnalCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Jurnal_Umum_${(db.settings?.namaUsaha || 'Dapur_Nusa').replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `Jurnal_Umum_${(db.settings?.namaUsaha || 'Warung_Nusa_Iruss').replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
   showNotif('File Jurnal Umum (.CSV) berhasil diunduh.', 'success', 'Ekspor Berhasil');
 }
 
 function injectTemplateCetakKorporat() {
-  const namaUsaha = db.settings?.namaUsaha || 'Dapur Nusa Iruss';
+  const namaUsaha = db.settings?.namaUsaha || 'Warung Nusa Iruss';
   const alamatUsaha = db.settings?.alamatUsaha || 'Jl. Brigjen H. Hasan Basri, Banjarmasin';
   const teleponUsaha = db.settings?.teleponUsaha || '0812-3456-7890';
   const tglCetak = new Date().toLocaleDateString('id-ID', {

@@ -16,10 +16,10 @@ const defaultSatuan = [
 ];
 
 const defaultSettings = {
-  namaUsaha: 'Dapur Nusa Iruss',
+  namaUsaha: 'Warung Nusa Iruss',
   alamatUsaha: 'Jl. Brigjen H. Hasan Basri, Banjarmasin',
   teleponUsaha: '0812-3456-7890',
-  catatanStruk: 'Terima kasih telah berbelanja di Dapur Nusa Iruss!',
+  catatanStruk: 'Terima kasih telah berbelanja di Warung Nusa Iruss!',
   targetFoodCost: 35,
   defaultBtkl: 2000,
   defaultBop: 1500
@@ -46,7 +46,7 @@ const defaultData = {
   menu: [
     {
       id: 101,
-      nama: 'Nasi Goreng Dapur Nusa',
+      nama: 'Nasi Goreng Warung Nusa',
       resep: [
         { bahanId: 1, jumlah: 200 },
         { bahanId: 2, jumlah: 80 },
@@ -149,6 +149,11 @@ function gantiPeran(role) {
     }
   });
 
+  document.querySelectorAll('#main-nav .nav-group-label').forEach(lbl => {
+    const allowedRoles = lbl.getAttribute('data-roles').split(',');
+    lbl.style.display = allowedRoles.includes(role) ? 'block' : 'none';
+  });
+
   const btnReset = document.getElementById('btn-reset');
   const backupTools = document.getElementById('owner-backup-tools');
   if (btnReset) btnReset.style.display = role === 'owner' ? 'block' : 'none';
@@ -239,7 +244,7 @@ function backupDatabaseJSON() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Backup_Dapur_Nusa_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `Backup_Warung_Nusa_Iruss_${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showNotif('File cadangan database (JSON) berhasil diunduh.', 'success', 'Backup Berhasil');

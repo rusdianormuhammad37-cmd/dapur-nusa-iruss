@@ -115,7 +115,7 @@ function hitungKembalian() {
     elKembali.textContent = formatRp(bayar - total);
     elKembali.className = 'text-success';
   } else {
-    elKembali.textContent = 'Rp 0';
+    elKembali.textContent = 'Rp\u00A00';
     elKembali.className = 'text-primary';
   }
 }

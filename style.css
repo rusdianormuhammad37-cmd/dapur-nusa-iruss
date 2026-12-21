@@ -2059,3 +2059,712 @@ td.text-right,
     grid-template-columns: minmax(420px, 0.95fr) minmax(0, 1.35fr);
   }
 }
+
+.brand h1 {
+  font-size: 1.02rem;
+  line-height: 1.2;
+}
+
+/* =========================================
+   TEMA PREMIUM ROYAL SAPPHIRE (REF. VVIP BIRU)
+   ========================================= */
+@media screen {
+  :root {
+    --bg-main: #edf3fb;
+    --bg-card: #ffffff;
+    --bg-subtle: #f4f8fd;
+    --border: #dce6f3;
+
+    --primary: #1d4ed8;
+    --primary-light: #e8f1ff;
+    --primary-hover: #1e40af;
+    --accent-sky: #38bdf8;
+    --accent-sapphire: #0284c7;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 18% 0%, rgba(56, 189, 248, 0.08), transparent 32%),
+      radial-gradient(circle at 92% 12%, rgba(37, 99, 235, 0.07), transparent 30%),
+      var(--bg-main);
+  }
+
+  /* ---- 1. SIDEBAR MIDNIGHT BLUE & STICKY ---- */
+  aside {
+    background: linear-gradient(180deg, #0b1426 0%, #101f3d 55%, #162c56 100%);
+    border-right: 1px solid rgba(148, 197, 255, 0.1);
+    box-shadow: 8px 0 32px rgba(11, 20, 38, 0.18);
+    color: #e2e8f0;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(125, 211, 252, 0.3) transparent;
+  }
+
+  aside::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  aside::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  aside::-webkit-scrollbar-thumb {
+    background: rgba(125, 211, 252, 0.28);
+    border-radius: 999px;
+  }
+
+  aside .brand-logo {
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.45);
+    flex-shrink: 0;
+  }
+
+  aside .brand h1 {
+    color: #f8fafc;
+    font-size: 1.04rem;
+    line-height: 1.2;
+  }
+
+  aside .brand p {
+    color: #93c5fd;
+    font-size: 0.71rem;
+    line-height: 1.3;
+    opacity: 0.85;
+  }
+
+  aside .role-box {
+    margin-top: 14px;
+    padding: 10px 11px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(147, 197, 253, 0.16);
+    border-radius: 13px;
+    backdrop-filter: blur(8px);
+  }
+
+  aside .user-avatar {
+    width: 34px;
+    height: 34px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+  }
+
+  aside #active-user-name {
+    color: #f8fafc !important;
+  }
+
+  aside #active-user-role-label {
+    color: #7dd3fc !important;
+  }
+
+  aside nav {
+    margin-top: 16px;
+    gap: 5px;
+  }
+
+  aside nav button {
+    color: #cbd5e1;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+  }
+
+  aside nav button:hover {
+    background: rgba(56, 189, 248, 0.1);
+    color: #ffffff;
+    border-color: rgba(125, 211, 252, 0.14);
+    transform: translateX(3px);
+  }
+
+  aside nav button.active {
+    background: linear-gradient(90deg, rgba(37, 99, 235, 0.36) 0%, rgba(56, 189, 248, 0.08) 100%);
+    color: #ffffff;
+    border-color: rgba(56, 189, 248, 0.32);
+    box-shadow: inset 3.5px 0 0 #38bdf8, 0 8px 18px -6px rgba(14, 165, 233, 0.32);
+  }
+
+  aside > div:last-child {
+    margin-top: 14px !important;
+  }
+
+  aside .btn-outline {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(147, 197, 253, 0.22);
+    color: #e2e8f0;
+    box-shadow: none;
+  }
+
+  aside .btn-outline:hover {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(125, 211, 252, 0.5);
+    color: #f0f9ff;
+  }
+
+  aside .reset-btn {
+    background: rgba(239, 68, 68, 0.12);
+    color: #fca5a5;
+    border: 1px solid rgba(248, 113, 113, 0.32);
+  }
+
+  aside .reset-btn:hover {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+  }
+
+  aside .btn-logout {
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+  }
+
+  aside .btn-logout:hover {
+    background: rgba(220, 38, 38, 0.22);
+    color: #fecaca;
+    border-color: rgba(248, 113, 113, 0.4);
+  }
+
+  /* ---- 2. TOP BAR STATUS PERAN ---- */
+  .role-banner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 4px solid #2563eb;
+    border-radius: 16px;
+    padding: 13px 20px;
+    box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.08);
+  }
+
+  .banner-akuntansi {
+    border-left-color: #059669;
+  }
+
+  .banner-operasional {
+    border-left-color: #0284c7;
+  }
+
+  /* ---- 3. HERO BANNER GELAP ELEGAN ---- */
+  .dash-header {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(118deg, #0b1426 0%, #112447 52%, #1d4ed8 100%);
+    border: 1px solid rgba(147, 197, 253, 0.22);
+    border-radius: 20px;
+    padding: 24px 26px;
+    box-shadow: 0 18px 36px -14px rgba(15, 36, 71, 0.42);
+    align-items: center;
+  }
+
+  .dash-header::before {
+    content: "";
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.26) 0%, transparent 70%);
+    top: -120px;
+    right: -60px;
+    pointer-events: none;
+  }
+
+  .dash-header > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .dash-header .live-badge {
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    color: #bae6fd;
+  }
+
+  .dash-header h2 {
+    color: #ffffff;
+    letter-spacing: -0.3px;
+  }
+
+  .dash-header h2 .nama-usaha-display {
+    color: #7dd3fc;
+  }
+
+  .dash-header .subtitle {
+    color: #cbd5e1;
+  }
+
+  .dash-header .btn {
+    background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+    color: #ffffff;
+    box-shadow: 0 8px 20px -4px rgba(14, 165, 233, 0.45);
+  }
+
+  .dash-header .btn-outline {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #f8fafc;
+    box-shadow: none;
+    backdrop-filter: blur(8px);
+  }
+
+  .dash-header .btn-outline:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(125, 211, 252, 0.65);
+    color: #ffffff;
+  }
+
+  .dash-header select {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* ---- 4. KARTU UTAMA & KPI SIGNATURE ---- */
+  .card {
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.02);
+  }
+
+  /* Kartu Saldo Kas jadi sorotan gelap biru ala kartu utama VVIP */
+  #dashboard .grid-4 .kpi-card:first-child {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, #0b1426 0%, #122548 58%, #1e40af 100%);
+    border: 1px solid rgba(125, 211, 252, 0.26);
+    box-shadow: 0 18px 34px -14px rgba(17, 36, 71, 0.48);
+    color: #f8fafc;
+  }
+
+  #dashboard .grid-4 .kpi-card:first-child::before {
+    content: "";
+    position: absolute;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, transparent 70%);
+    top: -45px;
+    right: -40px;
+    pointer-events: none;
+  }
+
+  #dashboard .grid-4 .kpi-card:first-child > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  #dashboard .grid-4 .kpi-card:first-child .stat-label {
+    color: #bfdbfe;
+  }
+
+  #dashboard .grid-4 .kpi-card:first-child .stat-value {
+    color: #7dd3fc !important;
+    text-shadow: 0 2px 14px rgba(56, 189, 248, 0.25);
+  }
+
+  #dashboard .grid-4 .kpi-card:first-child .kpi-icon {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(37, 99, 235, 0.25));
+    border: 1px solid rgba(125, 211, 252, 0.35);
+  }
+
+  #dashboard .grid-4 .kpi-card:first-child .kpi-footer {
+    color: #cbd5e1;
+    border-top-color: rgba(148, 197, 255, 0.16);
+  }
+
+  /* 3 kartu KPI lainnya: putih bersih dengan semburat pastel tipis */
+  #dashboard .grid-4 .kpi-card:nth-child(2) {
+    background: linear-gradient(145deg, #fffaf0 0%, #ffffff 55%);
+    border-color: #f3e2c2;
+  }
+
+  #dashboard .grid-4 .kpi-card:nth-child(2) .kpi-icon {
+    background: #fef3c7;
+    border-color: #fde68a;
+  }
+
+  #dashboard .grid-4 .kpi-card:nth-child(3) {
+    background: linear-gradient(145deg, #eefcf6 0%, #ffffff 55%);
+    border-color: #c8f0df;
+  }
+
+  #dashboard .grid-4 .kpi-card:nth-child(3) .kpi-icon {
+    background: #d1fae5;
+    border-color: #a7f3d0;
+  }
+
+  #dashboard .grid-4 .kpi-card:nth-child(4) {
+    background: linear-gradient(145deg, #edf5ff 0%, #ffffff 55%);
+    border-color: #cbe0fc;
+  }
+
+  #dashboard .grid-4 .kpi-card:nth-child(4) .kpi-icon {
+    background: #dbeafe;
+    border-color: #bfdbfe;
+  }
+
+  /* ---- 5. POSISI STICKY SIDEBAR & MOBILE ---- */
+  @media (min-width: 769px) {
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100dvh;
+      align-self: flex-start;
+      overflow-y: auto;
+      width: 262px;
+      padding: 20px 15px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    aside {
+      position: static;
+      height: auto;
+      overflow-y: visible;
+      border-right: none;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.16);
+    }
+
+    aside nav button.active {
+      box-shadow: inset 0 -3px 0 #38bdf8;
+    }
+
+    .dash-header {
+      padding: 18px;
+      align-items: flex-start;
+    }
+  }
+}
+
+/* =========================================
+   LOGO BERGERAK & SIDEBAR LEBIH BERSIH
+   ========================================= */
+@keyframes logoFloatGlow {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.42), 0 0 0 0 rgba(56, 189, 248, 0.35);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.03);
+    box-shadow: 0 12px 26px rgba(37, 99, 235, 0.55), 0 0 16px 2px rgba(56, 189, 248, 0.45);
+  }
+}
+
+@keyframes logoShineSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  35%, 100% {
+    transform: translateX(220%) skewX(-22deg);
+  }
+}
+
+aside .brand-logo,
+.login-logo-badge {
+  position: relative;
+  overflow: hidden;
+  animation: logoFloatGlow 3.2s ease-in-out infinite;
+}
+
+aside .brand-logo::after,
+.login-logo-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  animation: logoShineSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.sidebar-footer {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(147, 197, 253, 0.14);
+}
+
+aside .btn-logout {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  border: 1px solid rgba(147, 197, 253, 0.2);
+  transition: all 0.22s ease;
+}
+
+aside .btn-logout:hover {
+  background: rgba(220, 38, 38, 0.2);
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.45);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -6px rgba(220, 38, 38, 0.35);
+}
+
+/* =========================================
+   KATEGORI SIDEBAR & IKON SVG BERGERAK
+   ========================================= */
+.nav-group-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: rgba(147, 197, 253, 0.58);
+  padding: 12px 12px 4px;
+  user-select: none;
+}
+
+.nav-group-label:first-child {
+  padding-top: 2px;
+}
+
+aside nav button .nav-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.05);
+  color: #93c5fd;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background 0.22s ease,
+              color 0.22s ease,
+              box-shadow 0.22s ease;
+}
+
+aside nav button .nav-ico svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.28s ease;
+}
+
+/* Efek gerak saat kursor diarahkan ke menu */
+aside nav button:hover .nav-ico {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  transform: scale(1.1) rotate(-4deg);
+}
+
+/* Efek ikon aktif menyala & bernapas halus */
+@keyframes iconPulseBlue {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45);
+    transform: translateY(0);
+  }
+  50% {
+    box-shadow: 0 0 12px 2px rgba(56, 189, 248, 0.35);
+    transform: translateY(-1px);
+  }
+}
+
+aside nav button.active .nav-ico {
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  color: #ffffff;
+  animation: iconPulseBlue 2.8s ease-in-out infinite;
+}
+
+/* Putar halus ikon roda gigi saat Pengaturan di-hover atau aktif */
+aside #nav-pengaturan:hover .nav-ico svg {
+  transform: rotate(90deg);
+}
+
+/* Mode HP: sembunyikan judul kategori biar bar geser samping tetap rapi */
+@media screen and (max-width: 768px) {
+  .nav-group-label {
+    display: none !important;
+  }
+}
+
+/* =========================================
+   KARTU PROFIL PREMIUM DI PENGATURAN
+   ========================================= */
+.profil-premium-card {
+  max-width: 760px;
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+
+.profil-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, #0b1426 0%, #112447 55%, #1d4ed8 100%);
+  color: #ffffff;
+  padding: 26px 28px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.profil-hero::before {
+  content: "";
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, transparent 70%);
+  top: -100px;
+  right: -40px;
+  pointer-events: none;
+}
+
+.profil-logo-lg {
+  position: relative;
+  z-index: 1;
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  color: #ffffff;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  animation: logoFloatGlow 3.2s ease-in-out infinite;
+  overflow: hidden;
+}
+
+.profil-logo-lg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: logoShineSweep 3.8s ease-in-out infinite;
+}
+
+.profil-hero-info {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 200px;
+}
+
+.profil-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.badge-vvip {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(125, 211, 252, 0.4);
+  color: #bae6fd;
+}
+
+.badge-owner-tag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+
+.profil-hero-info h3 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin-bottom: 3px;
+}
+
+.profil-hero-info p {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+.profil-edit-btn {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+
+.profil-edit-btn:hover {
+  background: rgba(56, 189, 248, 0.25) !important;
+  border-color: rgba(125, 211, 252, 0.7) !important;
+}
+
+.profil-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  padding: 20px 24px 16px;
+}
+
+.profil-meta-item {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profil-meta-item span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.profil-meta-item strong {
+  font-size: 0.96rem;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.profil-struk-note {
+  margin: 0 24px 22px;
+  padding: 12px 16px;
+  background: #f0f7ff;
+  border: 1px dashed #93c5fd;
+  border-radius: 12px;
+}
+
+.profil-struk-note span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.profil-struk-note p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+@media (max-width: 768px) {
+  .profil-meta-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

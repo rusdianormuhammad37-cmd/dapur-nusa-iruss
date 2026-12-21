@@ -10,7 +10,7 @@ function previewHargaSatuanBahan() {
   if (stok > 0 && totalHarga > 0) {
     elPreview.textContent = `${formatRp(totalHarga / stok)} / ${satuan}`;
   } else {
-    elPreview.textContent = `Rp 0 / ${satuan}`;
+    elPreview.textContent = `Rp\u00A00 / ${satuan}`;
   }
 }
 
@@ -159,7 +159,7 @@ function pakaiHargaRekomendasi() {
   const totalHPP = totalBBB + btkl + bop;
 
   if (totalHPP <= 0) {
-    showNotif('Tambahkan bahan baku terlebih dahulu untuk menghitung saran harga.', 'warning', 'HPP Masih Rp 0');
+    showNotif('Tambahkan bahan baku terlebih dahulu untuk menghitung saran harga.', 'warning', 'HPP Masih Rp\u00A00');
     return;
   }
 
@@ -251,7 +251,7 @@ function renderResepSementara() {
         : `Estimasi Laba Kotor: ${formatRp(laba)} (Margin ${margin}%)`;
       elProfit.style.color = laba >= 0 ? 'var(--success)' : 'var(--danger)';
     } else {
-      elProfit.textContent = 'Estimasi Laba Kotor: Rp 0 (Margin 0%)';
+      elProfit.textContent = 'Estimasi Laba Kotor: Rp\u00A00 (Margin 0%)';
       elProfit.style.color = 'var(--text-muted)';
     }
   }
@@ -506,10 +506,20 @@ function hapusAkunBeban(idx) {
   });
 }
 
+function bukaEditProfilUsaha() {
+  document.getElementById('profil-view-card').style.display = 'none';
+  document.getElementById('profil-edit-card').style.display = 'block';
+}
+
+function tutupEditProfilUsaha() {
+  document.getElementById('profil-edit-card').style.display = 'none';
+  document.getElementById('profil-view-card').style.display = 'block';
+}
+
 function renderPengaturan() {
   if (!db.settings) return;
 
-  const namaUsaha = db.settings.namaUsaha || 'Dapur Nusa Iruss';
+  const namaUsaha = db.settings.namaUsaha || 'Warung Nusa Iruss';
   const brandTitle = document.getElementById('brand-title');
   if (brandTitle) brandTitle.textContent = namaUsaha;
 
@@ -555,9 +565,21 @@ function simpanPengaturanUsaha(e) {
     document.getElementById('menu-btkl').value = db.settings.defaultBtkl;
     document.getElementById('menu-bop').value = db.settings.defaultBop;
   }
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setText('view-nama-usaha', namaUsaha);
+  setText('view-alamat-usaha', db.settings.alamatUsaha || '-');
+  setText('view-telepon-usaha', db.settings.teleponUsaha || '-');
+  setText('view-food-cost', `${db.settings.targetFoodCost || 35}%`);
+  setText('view-default-btkl', formatRp(db.settings.defaultBtkl ?? 2000));
+  setText('view-default-bop', formatRp(db.settings.defaultBop ?? 1500));
+  setText('view-catatan-struk', db.settings.catatanStruk || '-');
 
   saveDB();
   showNotif('Pengaturan usaha dan standar kalkulasi HPP berhasil disimpan.', 'success', 'Pengaturan Disimpan');
+  tutupEditProfilUsaha();
 }
 
 function renderPersediaan() {
@@ -576,7 +598,7 @@ function renderPersediaan() {
     bahanTbody.innerHTML += `
       <tr>
         <td><strong>${b.nama}</strong></td>
-        <td class="text-right">${b.stok.toLocaleString('id-ID')} ${b.satuan}</td>
+        <td class="text-right">${b.stok.toLocaleString('id-ID')}&nbsp;${b.satuan}</td>
         <td class="text-right">${formatRp(b.hargaSatuan)}</td>
         <td class="text-right">${formatRp(b.stok * b.hargaSatuan)}</td>
         <td class="text-right" style="white-space: nowrap;">
