@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dapur Nusa — Enterprise POS & Cost Accounting</title>
+  <link rel="stylesheet" href="style.css?v=5" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- LAYAR LOGIN PREMIUM (GATEWAY) -->
+  <div id="login-screen" class="login-overlay">
+    <div class="login-container">
+      <!-- PANEL KIRI: BRANDING & VISUAL ARSITEKTURAL -->
+      <div class="login-brand-panel">
+        <div class="login-grid-pattern"></div>
+        <div class="login-glow-orb"></div>
+
+        <div class="login-brand-top">
+          <div class="login-logo-badge">DN</div>
+          <div>
+            <h1 class="nama-usaha-display">Dapur Nusa Iruss</h1>
+            <span>Enterprise POS & Cost Accounting</span>
+          </div>
+        </div>
+
+        <div class="login-hero-copy">
+          <div class="login-status-pill">
+            <span class="pulse-dot"></span> Sistem Akuntansi Terintegrasi
+          </div>
+          <h2>Kendali Penuh Operasional & Akuntansi Biaya Real-Time</h2>
+          <p>Otomatisasi pencatatan Point of Sale, kartu stok metode Moving Average, kalkulasi HPP resep, hingga laporan keuangan berstandar SAK EMKM.</p>
+
+          <!-- KARTU PREVIEW MINI (GLASSMORPHISM) -->
+          <div class="login-glass-preview">
+            <div class="glass-metric">
+              <span class="glass-label">Posting Jurnal</span>
+              <strong class="glass-val">Double-Entry Otomatis</strong>
+            </div>
+            <div class="glass-divider"></div>
+            <div class="glass-metric">
+              <span class="glass-label">Standar Laporan</span>
+              <strong class="glass-val">SAK EMKM • Real-Time</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-feature-pills">
+          <div class="feature-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Multi-Role Access Control
+          </div>
+          <div class="feature-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Kalkulator HPP & Margin
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL KANAN: FORM LOGIN -->
+      <div class="login-form-panel">
+        <div class="login-form-header">
+          <span class="auth-eyebrow">PORTAL AUTENTIKASI</span>
+          <h3>Selamat Datang Kembali</h3>
+          <p>Masuk menggunakan kredensial akun divisi Anda</p>
+        </div>
+
+        <form onsubmit="prosesLogin(event)" autocomplete="off">
+          <div class="form-group">
+            <label for="login-username">Username / ID Pengguna</label>
+            <div class="input-with-icon">
+              <span class="input-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              </span>
+              <input type="text" id="login-username" placeholder="Masukkan username divisi..." required autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Kata Sandi (Password)</label>
+            <div class="input-with-icon">
+              <span class="input-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              </span>
+              <input type="password" id="login-password" placeholder="Masukkan kata sandi..." required autocomplete="new-password" />
+              <button type="button" class="toggle-pass-btn" onclick="togglePasswordVisibility()" title="Tampilkan/Sembunyikan Sandi">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-full login-submit-btn">
+            <span>Masuk ke Sistem</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+        </form>
+
+        <!-- AKUN DEMO CEPAT (1-KLIK ISI OTOMATIS) -->
+        <div class="demo-accounts-box">
+          <div class="demo-title">Akses Cepat Simulasi Peran (Klik untuk mengisi)</div>
+          <div class="demo-grid">
+            <button type="button" class="demo-chip" onclick="isiAkunDemo('owner', 'owner123')">
+              <div class="demo-chip-top">
+                <span class="demo-dot dot-blue"></span>
+                <strong>Pemilik Usaha</strong>
+              </div>
+              <code>owner • owner123</code>
+            </button>
+            <button type="button" class="demo-chip" onclick="isiAkunDemo('akuntansi', 'akun123')">
+              <div class="demo-chip-top">
+                <span class="demo-dot dot-green"></span>
+                <strong>Bagian Akuntansi</strong>
+              </div>
+              <code>akuntansi • akun123</code>
+            </button>
+            <button type="button" class="demo-chip" onclick="isiAkunDemo('kasir', 'kasir123')">
+              <div class="demo-chip-top">
+                <span class="demo-dot dot-amber"></span>
+                <strong>Staf Kasir (POS)</strong>
+              </div>
+              <code>kasir • kasir123</code>
+            </button>
+            <button type="button" class="demo-chip" onclick="isiAkunDemo('dapur', 'gudang123')">
+              <div class="demo-chip-top">
+                <span class="demo-dot dot-purple"></span>
+                <strong>Gudang & Produksi</strong>
+              </div>
+              <code>dapur • gudang123</code>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR NAVIGASI -->
+  <aside>
+    <div>
+      <div class="brand">
+        <div class="brand-logo">DN</div>
+        <div>
+          <h1 id="brand-title">Dapur Nusa Iruss</h1>
+          <p>Enterprise POS & Accounting</p>
+        </div>
+      </div>
+
+      <!-- INFO PENGGUNA AKTIF -->
+      <div class="role-box user-session-box">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div id="user-avatar-badge" class="user-avatar">👑</div>
+          <div style="min-width: 0; flex: 1;">
+            <div id="active-user-name" style="font-size: 0.86rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Pemilik Usaha</div>
+            <div id="active-user-role-label" style="font-size: 0.72rem; color: var(--primary); font-weight: 600;">Executive Monitoring</div>
+          </div>
+        </div>
+      </div>
+
+      <nav id="main-nav">
+        <button id="nav-dashboard" data-roles="owner,akuntansi" class="active" onclick="switchTab('dashboard', this)">📊 Dashboard</button>
+        <button id="nav-kasir" data-roles="owner,kasir" onclick="switchTab('kasir', this)">🛒 Kasir Penjualan (POS)</button>
+        <button id="nav-persediaan" data-roles="owner,dapur" onclick="switchTab('persediaan', this)">📦 Persediaan Bahan</button>
+        <button id="nav-resep" data-roles="owner,dapur" onclick="switchTab('resep', this)">🧮 Resep & Kalkulator HPP</button>
+        <button id="nav-jurnal" data-roles="owner,akuntansi" onclick="switchTab('jurnal', this)">📒 Jurnal Umum</button>
+        <button id="nav-bukubesar" data-roles="owner,akuntansi" onclick="switchTab('bukubesar', this)">📚 Buku Besar</button>
+        <button id="nav-labarugi" data-roles="owner,akuntansi" onclick="switchTab('labarugi', this)">📈 Laporan Laba Rugi</button>
+        <button id="nav-neraca" data-roles="owner,akuntansi" onclick="switchTab('neraca', this)">⚖️ Laporan Neraca</button>
+        <button id="nav-pengaturan" data-roles="owner,akuntansi,dapur" onclick="switchTab('pengaturan', this)">⚙️ Pengaturan</button>
+      </nav>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 20px;">
+      <div id="owner-backup-tools" style="display: flex; gap: 6px;">
+        <button type="button" class="btn btn-outline btn-sm" style="flex: 1;" onclick="backupDatabaseJSON()" title="Download Cadangan Data">💾 Backup</button>
+        <label class="btn btn-outline btn-sm" style="flex: 1; text-align: center; cursor: pointer; margin: 0;" title="Pulihkan Data dari File">
+          📂 Restore
+          <input type="file" accept=".json" onchange="restoreDatabaseJSON(event)" style="display: none;" />
+        </label>
+      </div>
+      <button id="btn-reset" class="reset-btn" onclick="resetData()">↺ Reset Data Simulasi</button>
+      <button type="button" class="btn-logout" onclick="prosesLogout()">🚪 Keluar (Logout)</button>
+    </div>
+  </aside>
+
+  <!-- KONTEN UTAMA -->
+  <main>
+
+    <!-- BANNER STATUS PERAN PENGGUNA -->
+    <div id="role-banner" class="role-banner banner-owner">
+      <div class="role-banner-text">
+        <strong id="role-banner-title">👑 Mode Pemilik (Executive Monitoring)</strong>
+        <span id="role-banner-desc">Memantau seluruh aktivitas Kasir, Persediaan Gudang, HPP, dan Laporan Keuangan secara menyeluruh.</span>
+      </div>
+      <span id="role-banner-tag" class="badge badge-blue">Monitoring Penuh</span>
+    </div>
+
+    <!-- 1. DASHBOARD EKSEKUTIF -->
+    <section id="dashboard" class="section active">
+      <div class="dash-header">
+        <div>
+          <div class="live-badge">● Sistem Akuntansi Real-Time</div>
+          <h2>Ringkasan Keuangan <span class="nama-usaha-display">Dapur Nusa Iruss</span></h2>
+          <p class="subtitle" id="current-date">Monitoring Keuangan & Akuntansi Biaya</p>
+        </div>
+        <div class="quick-actions" id="dash-quick-actions">
+          <button class="btn btn-outline" onclick="switchTab('neraca', document.getElementById('nav-neraca'))">⚖️ Cek Neraca</button>
+          <button class="btn" onclick="switchTab('labarugi', document.getElementById('nav-labarugi'))">📈 Laporan Laba Rugi</button>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card kpi-card">
+          <div class="kpi-top">
+            <span class="stat-label">Saldo Kas Tunai</span>
+            <span class="kpi-icon">💰</span>
+          </div>
+          <div class="stat-value text-primary" id="dash-kas">Rp 0</div>
+          <div class="kpi-footer">Akun 101 • Siap operasional</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-top">
+            <span class="stat-label">Nilai Persediaan Bahan</span>
+            <span class="kpi-icon">📦</span>
+          </div>
+          <div class="stat-value text-warning" id="dash-persediaan">Rp 0</div>
+          <div class="kpi-footer" id="dash-item-count">0 jenis bahan baku</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-top">
+            <span class="stat-label">Total Omzet Penjualan</span>
+            <span class="kpi-icon">💳</span>
+          </div>
+          <div class="stat-value text-success" id="dash-omzet">Rp 0</div>
+          <div class="kpi-footer" id="dash-trx-count">0 transaksi selesai</div>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-top">
+            <span class="stat-label">Laba Kotor (Gross Profit)</span>
+            <span class="kpi-icon">📈</span>
+          </div>
+          <div class="stat-value" id="dash-laba">Rp 0</div>
+          <div class="kpi-footer">Margin Laba: <strong id="dash-margin" class="text-success">0%</strong></div>
+        </div>
+      </div>
+
+      <div class="dash-middle-grid">
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3>Analisis Pendapatan vs Beban Pokok (HPP)</h3>
+              <p class="subtitle" style="font-size: 0.8rem;">Perbandingan omzet, HPP, dan laba kotor per transaksi</p>
+            </div>
+            <span class="badge badge-blue">Per Transaksi</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="financeChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-flex">
+            <div>
+              <h3>Status Stok & Efisiensi</h3>
+              <p class="subtitle" style="font-size: 0.8rem;">Indikator kesehatan biaya produksi</p>
+            </div>
+            <span class="badge badge-green">Live Audit</span>
+          </div>
+          <div class="insight-list" id="dash-insights"></div>
+        </div>
+      </div>
+
+      <!-- RIWAYAT TRANSAKSI PENJUALAN TERAKHIR -->
+      <div class="card" style="margin-top: 22px;">
+        <div class="card-header-flex">
+          <div>
+            <h3>Riwayat Transaksi Penjualan Terakhir</h3>
+            <p class="subtitle" style="font-size: 0.8rem;">Daftar penjualan POS terbaru beserta margin laba kotor per transaksi</p>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="switchTab('jurnal', document.getElementById('nav-jurnal'))">Lihat Semua di Jurnal →</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>No. Bukti</th>
+                <th>Tanggal & Waktu</th>
+                <th>Item Terjual</th>
+                <th class="text-right">Omzet (Rp)</th>
+                <th class="text-right">HPP (Rp)</th>
+                <th class="text-right">Laba Kotor (Rp)</th>
+              </tr>
+            </thead>
+            <tbody id="tabel-dash-transaksi"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. KASIR PENJUALAN (POS) -->
+    <section id="kasir" class="section">
+      <h2>Kasir Penjualan (Point of Sale)</h2>
+      <p class="subtitle">Pilih menu pesanan pelanggan. Stok bahan otomatis berkurang dan jurnal penjualan terposting.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Daftar Menu Tersedia</h3><br>
+          <div class="menu-grid" id="pos-menu-list"></div>
+        </div>
+
+        <div class="card">
+          <h3>Pesanan Aktif</h3><br>
+          <table>
+            <thead>
+              <tr>
+                <th>Menu</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="pos-cart-body"></tbody>
+          </table>
+
+          <div class="cart-summary">
+            <div class="cart-total-row">
+              <span>Total Tagihan:</span>
+              <span class="text-success" id="pos-total">Rp 0</span>
+            </div>
+            <div class="cart-hpp-row">
+              <span>Estimasi Beban Pokok (HPP):</span>
+              <span id="pos-total-hpp">Rp 0</span>
+            </div>
+
+            <div class="form-group" style="margin-top: 14px; margin-bottom: 8px;">
+              <label for="pos-bayar">Uang Tunai Diterima (Rp)</label>
+              <input type="number" id="pos-bayar" min="0" placeholder="Masukkan nominal pembayaran..." oninput="hitungKembalian()" />
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 700;">
+              <span>Kembalian:</span>
+              <span id="pos-kembalian" class="text-primary">Rp 0</span>
+            </div>
+
+            <button class="btn btn-success btn-full" onclick="prosesBayar()">💳 Proses Pembayaran & Cetak Struk</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PERSEDIAAN BAHAN -->
+    <section id="persediaan" class="section">
+      <h2>Persediaan Bahan Baku (Inventory)</h2>
+      <p class="subtitle">Pencatatan pembelian bahan baku dengan metode rata-rata tertimbang (Moving Average).</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Beli / Tambah Stok Bahan</h3><br>
+          <form onsubmit="tambahBahan(event)">
+            <div class="form-group">
+              <label for="bahan-nama">Nama Bahan Baku</label>
+              <input type="text" id="bahan-nama" placeholder="Contoh: Beras Premium / Minyak Goreng" required />
+            </div>
+            <div class="inline-input-group" style="margin-bottom: 16px;">
+              <div style="flex: 1;">
+                <label for="bahan-stok">Jumlah Beli</label>
+                <input type="number" id="bahan-stok" min="0.01" step="any" placeholder="Misal: 5000" oninput="previewHargaSatuanBahan()" required />
+              </div>
+              <div style="flex: 1;">
+                <label for="bahan-satuan">Satuan Pemakaian</label>
+                <select id="bahan-satuan" onchange="previewHargaSatuanBahan()"></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="bahan-total-harga">Total Harga Beli Tunai (Rp)</label>
+              <input type="number" id="bahan-total-harga" min="100" placeholder="Misal: 75000" oninput="previewHargaSatuanBahan()" required />
+            </div>
+            <div class="hpp-preview-box" style="margin-bottom: 14px;">
+              <div style="font-size: 0.82rem; color: var(--text-secondary);">Harga Pokok per Satuan:</div>
+              <strong id="preview-harga-bahan" class="text-primary" style="font-size: 1rem;">Rp 0 / gram</strong>
+            </div>
+            <button type="submit" class="btn btn-full">Simpan Pembelian & Potong Kas</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Kartu Stok Gudang Saat Ini</h3><br>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bahan Baku</th>
+                  <th class="text-right">Stok</th>
+                  <th class="text-right">Harga/Unit</th>
+                  <th class="text-right">Total Nilai</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tabel-bahan"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. RESEP & KALKULATOR HPP -->
+    <section id="resep" class="section">
+      <h2>Resep & Kalkulator Harga Pokok Produksi (HPP)</h2>
+      <p class="subtitle">Susun komposisi bahan baku (BBB), tenaga kerja (BTKL), dan overhead (BOP) untuk menetapkan harga jual.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header-flex">
+            <h3 id="form-menu-title">1. Buat Menu Baru</h3>
+            <button type="button" id="btn-batal-edit-menu" class="btn btn-outline btn-sm" style="display: none;" onclick="batalEditMenu()">Batal Edit</button>
+          </div>
+          <input type="hidden" id="edit-menu-id" />
+
+          <div class="form-group">
+            <label for="menu-nama">Nama Menu Jual</label>
+            <input type="text" id="menu-nama" placeholder="Contoh: Ayam Geprek Sambal Matah" />
+          </div>
+
+          <div class="form-group">
+            <label for="pilih-bahan-resep">Tambah Komposisi Bahan Baku</label>
+            <div class="inline-input-group">
+              <select id="pilih-bahan-resep" onchange="updateLabelSatuanResep()" style="flex: 2;"></select>
+              <input type="number" id="takaran-resep" min="0.01" step="any" placeholder="Takaran" class="input-takaran" />
+              <span id="satuan-takaran-badge" style="display: flex; align-items: center; padding: 0 10px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px; font-size: 0.82rem; font-weight: 700;">gram</span>
+              <button type="button" class="btn" onclick="tambahItemResep()">+ Tambah</button>
+            </div>
+          </div>
+
+          <ul id="list-resep-sementara" class="resep-list"></ul>
+
+          <div class="inline-input-group" style="margin-bottom: 16px;">
+            <div style="flex: 1;">
+              <label for="menu-btkl">Biaya Tenaga Kerja / Porsi (BTKL)</label>
+              <input type="number" id="menu-btkl" value="2000" min="0" oninput="renderResepSementara()" />
+            </div>
+            <div style="flex: 1;">
+              <label for="menu-bop">Biaya Kemasan & Gas / Porsi (BOP)</label>
+              <input type="number" id="menu-bop" value="1500" min="0" oninput="renderResepSementara()" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="menu-jumlah-produksi">Jumlah Produksi (Porsi / Batch)</label>
+            <input type="number" id="menu-jumlah-produksi" value="1" min="1" step="1" oninput="renderResepSementara()" />
+          </div>
+
+          <div class="hpp-preview-box">
+            <div class="hpp-breakdown-grid">
+              <div class="hpp-mini-stat">
+                <span>BBB / Porsi</span>
+                <strong id="preview-bbb">Rp 0</strong>
+              </div>
+              <div class="hpp-mini-stat">
+                <span>BTKL / Porsi</span>
+                <strong id="preview-btkl">Rp 0</strong>
+              </div>
+              <div class="hpp-mini-stat">
+                <span>BOP / Porsi</span>
+                <strong id="preview-bop">Rp 0</strong>
+              </div>
+            </div>
+            <div class="hpp-batch-row">
+              <span>Total HPP Batch (<span id="label-batch-porsi">1</span> porsi)</span>
+              <strong id="preview-hpp-batch" class="text-primary">Rp 0</strong>
+            </div>
+            <div class="hpp-summary-split">
+              <div>
+                <div style="font-size: 0.82rem; color: var(--text-secondary);">Total HPP per Porsi:</div>
+                <strong id="preview-hpp" class="text-primary" style="font-size: 1.25rem;">Rp 0</strong>
+              </div>
+              <div style="text-align: right;">
+                <div class="rekomendasi-text">Saran Harga Jual: <strong id="rekomendasi-harga" class="text-success">Rp 0</strong></div>
+                <button type="button" class="btn btn-outline btn-sm" style="margin-top: 6px;" onclick="pakaiHargaRekomendasi()">Gunakan Harga Saran</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="menu-harga-jual">Harga Jual Final (Rp)</label>
+            <input type="number" id="menu-harga-jual" min="500" placeholder="Misal: 25000" oninput="renderResepSementara()" />
+            <div id="preview-profit-menu" style="font-size: 0.82rem; font-weight: 600; margin-top: 6px; color: var(--text-muted);">Estimasi Laba Kotor: Rp 0 (Margin 0%)</div>
+          </div>
+
+          <button type="button" id="btn-simpan-menu" class="btn btn-success btn-full" onclick="simpanMenuBaru()">Simpan Menu & HPP</button>
+        </div>
+
+        <div class="card">
+          <h3>2. Daftar Struktur HPP & Harga Jual Menu</h3><br>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Menu &amp; Rincian Biaya</th>
+                  <th class="text-right">HPP/Porsi</th>
+                  <th class="text-right">Harga Jual</th>
+                  <th class="text-right">Margin</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tabel-menu"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. JURNAL UMUM -->
+    <section id="jurnal" class="section">
+      <div class="dash-header">
+        <div>
+          <h2>Jurnal Umum & Pencatatan Beban</h2>
+          <p class="subtitle">Pencatatan double-entry otomatis berstandar akuntansi dan input pengeluaran beban operasional.</p>
+        </div>
+        <div class="quick-actions">
+          <button class="btn btn-outline" onclick="exportJurnalCSV()">📥 Unduh Excel (CSV)</button>
+          <button class="btn" onclick="window.print()">🖨️ Cetak Laporan</button>
+        </div>
+      </div>
+
+      <div class="grid-2 grid-jurnal">
+        <div class="card">
+          <h3>Catat Beban Operasional</h3>
+          <p class="subtitle" style="font-size: 0.8rem; margin-bottom: 16px;">Pengeluaran di luar HPP (Gaji, listrik, sewa tempat, pemasaran).</p>
+          <form onsubmit="catatBebanOperasional(event)">
+            <div class="form-group">
+              <label for="beban-kategori">Kategori Akun Beban</label>
+              <select id="beban-kategori"></select>
+            </div>
+            <div class="form-group">
+              <label for="beban-keterangan">Keterangan Transaksi</label>
+              <input type="text" id="beban-keterangan" placeholder="Contoh: Pembayaran Listrik Bulan Ini" required />
+            </div>
+            <div class="form-group">
+              <label for="beban-nominal">Nominal Biaya (Rp)</label>
+              <input type="number" id="beban-nominal" min="100" placeholder="Misal: 250000" required />
+            </div>
+            <button type="submit" class="btn btn-full">Posting ke Jurnal Umum</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header-flex">
+            <h3>Buku Jurnal Umum (General Journal)</h3>
+            <span class="badge badge-blue" id="jurnal-count-badge">0 Transaksi Jurnal</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>No. Bukti</th>
+                  <th>Tanggal & Waktu</th>
+                  <th>Kode & Nama Akun / Keterangan</th>
+                  <th class="text-right">Debit (Rp)</th>
+                  <th class="text-right">Kredit (Rp)</th>
+                </tr>
+              </thead>
+              <tbody id="tabel-jurnal"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. BUKU BESAR (MODERN MULTI-ACCOUNT LEDGER) -->
+    <section id="bukubesar" class="section">
+      <div class="dash-header">
+        <div>
+          <h2>Buku Besar (General Ledger)</h2>
+          <p class="subtitle">Kartu mutasi rinci per kode akun dengan saldo berjalan (running balance) berstandar akuntansi.</p>
+        </div>
+        <div class="quick-actions" style="flex-wrap: nowrap;">
+          <select id="filter-akun-bb" onchange="renderBukuBesar()" style="min-width: 240px; background: #ffffff;"></select>
+          <button class="btn" style="white-space: nowrap;" onclick="window.print()">🖨️ Cetak Buku Besar</button>
+        </div>
+      </div>
+
+      <!-- RINGKASAN SALDO 4 AKUN UTAMA -->
+      <div class="grid-4" id="ledger-summary-cards"></div>
+
+      <!-- DAFTAR KARTU BUKU BESAR PER AKUN -->
+      <div id="ledger-accounts-container" class="ledger-cards-stack"></div>
+    </section>
+
+    <!-- 7. LAPORAN LABA RUGI -->
+    <section id="labarugi" class="section">
+      <div class="dash-header">
+        <div>
+          <h2>Laporan Laba Rugi (Income Statement)</h2>
+          <p class="subtitle">Format bertahap (Multi-Step) berstandar SAK EMKM: memisahkan Laba Kotor (HPP) dan Beban Operasional.</p>
+        </div>
+        <div class="quick-actions">
+          <button class="btn" onclick="window.print()">🖨️ Cetak Laba Rugi</button>
+        </div>
+      </div>
+
+      <div class="income-statement-sheet">
+        <div class="is-banner-header">
+          <div class="is-badge">LAPORAN KEUANGAN • SAK EMKM</div>
+          <h3 class="nama-usaha-display">Dapur Nusa Iruss</h3>
+          <div class="is-doc-title">LAPORAN LABA RUGI</div>
+          <div class="is-doc-period" id="lr-periode">Untuk Periode yang Berakhir per Hari Ini</div>
+        </div>
+
+        <div class="is-body">
+          <table class="is-table" id="tabel-labarugi"></table>
+        </div>
+
+        <div class="is-footer-note">
+          <span>* Disajikan dalam Rupiah (IDR) • Metode Persediaan: Moving Average</span>
+          <span>Dihasilkan otomatis oleh Sistem Akuntansi Dapur Nusa</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. LAPORAN NERACA -->
+    <section id="neraca" class="section">
+      <div class="dash-header">
+        <div>
+          <h2>Laporan Posisi Keuangan (Neraca)</h2>
+          <p class="subtitle">Persamaan Dasar Akuntansi: Aset = Liabilitas + Ekuitas.</p>
+        </div>
+        <div class="quick-actions">
+          <button class="btn" onclick="window.print()">🖨️ Cetak Neraca</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-flex">
+          <h3>Neraca Saldo Akhir (<span class="nama-usaha-display">Dapur Nusa Iruss</span>)</h3>
+          <span id="status-balance" class="badge badge-green">✔ SEIMBANG (BALANCED)</span>
+        </div>
+        <div class="grid-2">
+          <div style="background: var(--bg-subtle); padding: 18px; border-radius: 14px; border: 1px solid var(--border);">
+            <h4 style="margin-bottom: 12px; color: var(--primary);">ASET (AKTIVA)</h4>
+            <table id="tabel-neraca-aset"></table>
+          </div>
+          <div style="background: var(--bg-subtle); padding: 18px; border-radius: 14px; border: 1px solid var(--border);">
+            <h4 style="margin-bottom: 12px; color: var(--primary);">LIABILITAS & EKUITAS (PASIVA)</h4>
+            <table id="tabel-neraca-pasiva"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. PENGATURAN SISTEM (DIPISAH SESUAI PERAN) -->
+    <section id="pengaturan" class="section">
+      <h2>Pengaturan Sistem & Master Data</h2>
+      <p class="subtitle">Hak akses pengaturan disesuaikan dengan peran aktif: Gudang (Satuan), Akuntansi (Akun Jurnal), dan Pemilik (Profil Perusahaan).</p>
+
+      <!-- KHUSUS STAF GUDANG & PRODUKSI (PERSEDIAAN) -->
+      <div id="set-card-gudang" class="card" style="margin-bottom: 20px; display: none;">
+        <div class="card-header-flex">
+          <h3>📏 Daftar Satuan Pemakaian Bahan (Bagian Persediaan)</h3>
+          <span class="badge badge-warning">Akses Gudang & Produksi</span>
+        </div>
+        <p style="font-size: 0.83rem; color: var(--text-secondary); margin: 6px 0 14px;">
+          Satuan di bawah ini otomatis muncul sebagai pilihan saat membeli atau mengedit bahan baku.
+        </p>
+        <form onsubmit="tambahSatuanBaru(event)" class="inline-input-group" style="margin-bottom: 16px;">
+          <input type="text" id="baru-satuan-kode" placeholder="Kode (misal: pack)" style="flex: 1;" required />
+          <input type="text" id="baru-satuan-label" placeholder="Keterangan (misal: pack / dus)" style="flex: 1.4;" required />
+          <button type="submit" class="btn">+ Tambah Satuan</button>
+        </form>
+        <div id="daftar-badge-satuan" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--bg-subtle); border-radius: 10px; border: 1px solid var(--border);"></div>
+      </div>
+
+      <!-- KHUSUS BAGIAN AKUNTANSI (MASTER AKUN JURNAL) -->
+      <div id="set-card-akuntansi" class="card" style="margin-bottom: 20px; display: none;">
+        <div class="card-header-flex">
+          <h3>📒 Master Akun Beban & Jurnal (Bagian Akuntansi)</h3>
+          <span class="badge badge-green">Akses Bagian Akuntansi</span>
+        </div>
+        <p style="font-size: 0.83rem; color: var(--text-secondary); margin: 6px 0 14px;">
+          Kelola daftar kode akun pengeluaran yang muncul pada pilihan pencatatan beban operasional di Jurnal Umum.
+        </p>
+        <form onsubmit="tambahAkunBaru(event)" class="inline-input-group" style="margin-bottom: 16px;">
+          <input type="text" id="baru-akun-kode" placeholder="Kode (misal: 605)" style="flex: 0.7;" required />
+          <input type="text" id="baru-akun-nama" placeholder="Nama Akun (misal: Beban Transportasi)" style="flex: 1.7;" required />
+          <button type="submit" class="btn">+ Tambah Akun</button>
+        </form>
+        <div id="daftar-badge-akun" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--bg-subtle); border-radius: 10px; border: 1px solid var(--border);"></div>
+      </div>
+
+      <!-- KHUSUS PEMILIK (DATA PERUSAHAAN & BACKUP) -->
+      <div id="set-card-owner">
+        <div class="card card-narrow">
+          <div class="card-header-flex">
+            <h3>🏪 Profil Perusahaan & Standar Kalkulasi HPP</h3>
+            <span class="badge badge-blue">Khusus Pemilik</span>
+          </div><br>
+          <form onsubmit="simpanPengaturanUsaha(event)">
+            <div class="form-group">
+              <label for="set-nama-usaha">Nama Usaha / Restoran (Tampil di Header, Struk & Kop Laporan)</label>
+              <input type="text" id="set-nama-usaha" required />
+            </div>
+            <div class="form-group">
+              <label for="set-alamat-usaha">Alamat Usaha</label>
+              <input type="text" id="set-alamat-usaha" />
+            </div>
+            <div class="inline-input-group" style="margin-bottom: 14px;">
+              <div style="flex: 1;">
+                <label for="set-telepon-usaha">No. Telepon / WA</label>
+                <input type="text" id="set-telepon-usaha" />
+              </div>
+              <div style="flex: 1;">
+                <label for="set-food-cost">Target Food Cost (%)</label>
+                <input type="number" id="set-food-cost" min="10" max="90" required />
+              </div>
+            </div>
+            <div class="inline-input-group" style="margin-bottom: 14px;">
+              <div style="flex: 1;">
+                <label for="set-default-btkl">Default Biaya Tenaga (Rp)</label>
+                <input type="number" id="set-default-btkl" min="0" />
+              </div>
+              <div style="flex: 1;">
+                <label for="set-default-bop">Default Kemasan & Gas (Rp)</label>
+                <input type="number" id="set-default-bop" min="0" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="set-catatan-struk">Catatan Kaki Struk Kasir</label>
+              <input type="text" id="set-catatan-struk" />
+            </div>
+            <button type="submit" class="btn btn-success btn-full">Simpan Data Perusahaan</button>
+          </form>
+        </div>
+
+        <div class="card card-narrow" style="margin-top: 20px;">
+          <h3>💾 Pencadangan & Pemulihan Database (Backup & Restore)</h3>
+          <p style="font-size: 0.84rem; color: var(--text-secondary); margin: 6px 0 14px;">
+            Unduh file cadangan JSON secara berkala agar data transaksi, resep, dan laporan keuangan tetap aman.
+          </p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <button type="button" class="btn btn-outline" onclick="backupDatabaseJSON()">⬇️ Download Backup (.JSON)</button>
+            <label class="btn btn-outline" style="cursor: pointer; margin: 0;">
+              ⬆️ Restore Data (.JSON)
+              <input type="file" accept=".json" onchange="restoreDatabaseJSON(event)" style="display: none;" />
+            </label>
+            <button type="button" class="btn btn-danger" onclick="resetData()">🔄 Reset Data ke Awal</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL STRUK KASIR -->
+  <div id="modal-struk" class="modal-overlay" style="display: none;">
+    <div class="receipt-box">
+      <div class="receipt-header">
+        <h3 class="nama-usaha-display">Dapur Nusa Iruss</h3>
+        <p id="struk-alamat">Jl. Brigjen H. Hasan Basri, Banjarmasin</p>
+        <p id="struk-waktu" style="margin-top: 4px;"></p>
+      </div>
+      <hr class="receipt-divider" />
+      <div id="struk-items" class="receipt-items"></div>
+      <hr class="receipt-divider" />
+      <div class="receipt-summary">
+        <div><span>Total Tagihan</span><strong id="struk-total">Rp 0</strong></div>
+        <div><span>Tunai Dibayar</span><span id="struk-bayar">Rp 0</span></div>
+        <div><span>Kembalian</span><strong id="struk-kembali" class="text-success">Rp 0</strong></div>
+      </div>
+      <hr class="receipt-divider" />
+      <p id="struk-catatan" style="text-align: center; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 14px;"></p>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" class="btn btn-outline" style="flex: 1;" onclick="window.print()">🖨️ Cetak</button>
+        <button type="button" class="btn" style="flex: 1;" onclick="tutupModalStruk()">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT BAHAN BAKU -->
+  <div id="modal-edit-bahan" class="modal-overlay" style="display: none;">
+    <div class="receipt-box" style="max-width: 420px;">
+      <h3>✏️ Edit Data Bahan Baku</h3>
+      <p class="subtitle" style="font-size: 0.8rem; margin-bottom: 14px;">Perubahan harga satuan otomatis memperbarui HPP menu terkait.</p>
+      <form onsubmit="simpanEditBahan(event)">
+        <input type="hidden" id="edit-bahan-id" />
+        <div class="form-group">
+          <label for="edit-bahan-nama">Nama Bahan Baku</label>
+          <input type="text" id="edit-bahan-nama" required />
+        </div>
+        <div class="inline-input-group" style="margin-bottom: 14px;">
+          <div style="flex: 1;">
+            <label for="edit-bahan-stok">Sisa Stok</label>
+            <input type="number" id="edit-bahan-stok" min="0" step="any" required />
+          </div>
+          <div style="flex: 1;">
+            <label for="edit-bahan-satuan">Satuan</label>
+            <select id="edit-bahan-satuan"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-bahan-harga">Harga Pokok per Unit (Rp)</label>
+          <input type="number" id="edit-bahan-harga" min="0" step="any" required />
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 16px;">
+          <button type="button" class="btn btn-outline" style="flex: 1;" onclick="tutupModalEditBahan()">Batal</button>
+          <button type="submit" class="btn btn-success" style="flex: 1;">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI -->
+  <div id="modal-confirm" class="modal-overlay" style="display: none;">
+    <div class="confirm-box">
+      <div class="confirm-icon">⚠️</div>
+      <h3 id="confirm-title">Konfirmasi Tindakan</h3>
+      <p id="confirm-message">Apakah Anda yakin ingin melanjutkan?</p>
+      <div class="confirm-actions">
+        <button type="button" id="btn-confirm-cancel" class="btn btn-outline">Batal</button>
+        <button type="button" id="btn-confirm-ok" class="btn btn-danger">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="js/database.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/persediaan.js"></script>
+  <script src="js/kasir.js"></script>
+  <script src="js/akuntansi.js"></script>
+</body>
+</html>
