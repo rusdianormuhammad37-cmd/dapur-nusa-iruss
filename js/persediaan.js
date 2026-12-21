@@ -203,9 +203,9 @@ function renderResepSementara() {
         const biaya = b.hargaSatuan * item.jumlah;
         totalBBB += biaya;
         ul.innerHTML += `
-          <li style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px;">
+          <li style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px;">
             <span><strong>${b.nama}</strong> (${item.jumlah} ${b.satuan})</span>
-            <span>
+            <span style="white-space: nowrap; flex-shrink: 0;">
               <strong style="color: var(--text-main); margin-right: 10px;">${formatRp(biaya)}</strong>
               <button type="button" onclick="hapusItemResep(${idx})" style="background: none; border: none; color: var(--danger); font-weight: 700; cursor: pointer;">✕</button>
             </span>
@@ -600,14 +600,18 @@ function renderPersediaan() {
       menuTbody.innerHTML += `
         <tr>
           <td>
-            <strong>${m.nama}</strong>
-            <div class="menu-cost-meta">BBB ${formatRp(bbb)} • BTKL ${formatRp(m.btkl)} • BOP ${formatRp(m.bop)}</div>
-            <div class="menu-cost-meta">Batch ${qtyProd} porsi: <strong>${formatRp(totalHppBatch)}</strong></div>
+            <strong class="menu-row-title">${m.nama}</strong>
+            <div class="menu-cost-meta">
+              <span class="cost-chip">BBB ${formatRp(bbb)}</span>
+              <span class="cost-chip">BTKL ${formatRp(m.btkl)}</span>
+              <span class="cost-chip">BOP ${formatRp(m.bop)}</span>
+            </div>
+            <div class="menu-batch-meta">Batch ${qtyProd} porsi: <strong>${formatRp(totalHppBatch)}</strong></div>
           </td>
           <td class="text-right">${formatRp(m.hpp)}</td>
           <td class="text-right">${formatRp(m.hargaJual)}</td>
           <td class="text-right"><span class="badge badge-green">${margin}%</span></td>
-          <td class="text-right" style="white-space: nowrap;">
+          <td class="text-right">
             <button type="button" onclick="editMenu(${m.id})" style="background:none; border:none; color:var(--primary); cursor:pointer; font-weight:700; margin-right:6px;" title="Edit Menu & Resep">✏️</button>
             <button type="button" onclick="hapusMenu(${m.id})" style="background:none; border:none; color:var(--danger); cursor:pointer; font-weight:700;" title="Hapus Menu">✕</button>
           </td>

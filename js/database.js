@@ -118,7 +118,9 @@ function hitungUlangSemuaHPP() {
 hitungUlangSemuaHPP();
 
 function formatRp(angka) {
-  return 'Rp ' + Math.round(angka).toLocaleString('id-ID');
+  const nilai = Math.round(Number(angka) || 0);
+  const abs = Math.abs(nilai).toLocaleString('id-ID');
+  return nilai < 0 ? `-Rp\u00A0${abs}` : `Rp\u00A0${abs}`;
 }
 
 function saveDB() {

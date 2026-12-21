@@ -1836,3 +1836,226 @@ body:has(#login-screen[style*="flex"]) {
     margin: 0 auto !important;
   }
 }
+
+/* =========================================
+   PERAPIHAN TIPOGRAFI, RP & TABEL KESELURUHAN
+   ========================================= */
+table thead th {
+  line-height: 1.35;
+  vertical-align: middle;
+}
+
+table tbody td {
+  line-height: 1.45;
+  vertical-align: middle;
+}
+
+th.text-right,
+td.text-right,
+.stat-value,
+.price,
+.badge,
+.hpp-mini-stat strong,
+.hpp-batch-row span:last-child,
+#preview-hpp,
+#rekomendasi-harga,
+.cart-total-row span:last-child,
+.cart-hpp-row span:last-child,
+.receipt-item-row span:last-child,
+.receipt-summary div span:last-child,
+.ledger-end-balance,
+.ledger-saldo-cell,
+.ledger-final-pill,
+.insight-item > strong,
+.insight-item > .badge {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-header-flex {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px;
+}
+
+.kpi-top {
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 38px;
+}
+
+.kpi-top .stat-label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.kpi-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.stat-value {
+  font-size: clamp(1.12rem, 1.4vw, 1.38rem);
+  line-height: 1.25;
+}
+
+.insight-item {
+  gap: 14px;
+}
+
+.insight-item > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.insight-title {
+  line-height: 1.3;
+}
+
+.insight-sub {
+  line-height: 1.4;
+}
+
+.insight-item > strong,
+.insight-item > .badge {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.inline-input-group {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+#pilih-bahan-resep {
+  flex: 1 1 200px;
+  min-width: 190px;
+}
+
+.input-takaran {
+  flex: 0 0 100px;
+  width: 100px;
+}
+
+#satuan-takaran-badge,
+.inline-input-group .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.hpp-batch-row {
+  gap: 10px;
+}
+
+.hpp-summary-split {
+  flex-wrap: wrap;
+}
+
+.hpp-preview-box .rekomendasi-text {
+  line-height: 1.45;
+}
+
+.menu-row-title {
+  display: block;
+  line-height: 1.35;
+}
+
+.menu-cost-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  line-height: 1.35;
+}
+
+.cost-chip {
+  display: inline-block;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-batch-meta {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-item-row,
+.receipt-summary div {
+  gap: 12px;
+}
+
+@media screen {
+  .grid-2:has(#tabel-bahan),
+  .grid-2:has(#tabel-menu) {
+    grid-template-columns: 1fr;
+  }
+
+  table:has(#tabel-bahan) th,
+  table:has(#tabel-bahan) td,
+  table:has(#tabel-menu) th,
+  table:has(#tabel-menu) td {
+    padding: 10px;
+  }
+
+  table:has(#tabel-bahan) th {
+    white-space: nowrap;
+  }
+
+  table:has(#tabel-bahan) td:first-child {
+    min-width: 155px;
+  }
+
+  table:has(#tabel-menu) th:not(:first-child) {
+    white-space: nowrap;
+  }
+
+  table:has(#tabel-menu) th:first-child,
+  table:has(#tabel-menu) td:first-child {
+    min-width: 250px;
+  }
+}
+
+@media screen and (min-width: 769px) {
+  aside {
+    width: 248px;
+  }
+
+  main {
+    padding: 24px 28px;
+  }
+}
+
+@media screen and (min-width: 1181px) {
+  .dash-middle-grid {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  .grid-2:has(#tabel-bahan) {
+    grid-template-columns: minmax(310px, 345px) minmax(0, 1fr);
+  }
+}
+
+@media screen and (min-width: 1381px) {
+  .grid-2:has(#tabel-menu) {
+    grid-template-columns: minmax(420px, 0.95fr) minmax(0, 1.35fr);
+  }
+}
