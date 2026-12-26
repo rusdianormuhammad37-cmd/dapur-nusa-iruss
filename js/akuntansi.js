@@ -510,12 +510,15 @@ function renderFinanceChart() {
   const ctx = document.getElementById('financeChart');
   if (!ctx || typeof Chart === 'undefined') return;
 
-  const recentSales = db.penjualan.slice(-6);
-  const labels = recentSales.length > 0 ? recentSales.map((_, idx) => `Trx #${idx + 1}`) : ['Belum Ada Transaksi'];
-  const dataOmzet = recentSales.length > 0 ? recentSales.map(s => Number(s.omzet ?? s.total ?? s.totalPenjualan) || 0) : [0];
-  const dataHPP = recentSales.length > 0 ? recentSales.map(s => Number(s.hpp ?? s.totalHPP) || 0) : [0];
-  const dataLaba = recentSales.length > 0 ? recentSales.map(s => (Number(s.omzet ?? s.total ?? s.totalPenjualan) || 0) - (Number(s.hpp ?? s.totalHPP) || 0)) : [0];
-
+  const offset = Math.max(0, db.penjualan.length - 6);
+  const recentSales = db.penjualan
+    .slice(-6)
+    .map((s, idx) => parseTransaksiPenjualan(s, offset + idx));
+  const labels = recentSales.length > 0 ? recentSales.map(s => s.noBukti) : ['Belum Ada Transaksi'];
+  const dataOmzet = recentSales.length > 0 ? recentSales.map(s => s.omzet) : [0];
+  const dataHPP = recentSales.length > 0 ? recentSales.map(s => s.hpp) : [0];
+  const dataLaba = recentSales.length > 0 ? recentSales.map(s => s.laba) : [0];
+  
   if (financeChartInstance) financeChartInstance.destroy();
 
   financeChartInstance = new Chart(ctx, {
@@ -560,9 +563,25 @@ function exportJurnalCSV() {
 }
 
 function injectTemplateCetakKorporat() {
-  const namaUsaha = db.settings?.namaUsaha || 'Warung Nusa Iruss';
-  const alamatUsaha = db.settings?.alamatUsaha || 'Jl. Brigjen H. Hasan Basri, Banjarmasin';
-  const teleponUsaha = db.settings?.teleponUsaha || '0812-3456-7890';
+  const escHtml = str => String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const s = db.settings || {};
+  const namaUsaha = s.namaUsaha || 'Warung Nusa Iruss';
+  const alamatUsaha = s.alamatUsaha || 'Jl. Brigjen H. Hasan Basri, Banjarmasin';
+  const teleponUsaha = s.teleponUsaha || '';
+  const namaPemilik = s.namaPemilik || '';
+
+  const barisKontak1 = [alamatUsaha, teleponUsaha ? `Telp/WA: ${teleponUsaha}` : ''].filter(Boolean).join(' • ');
+  const barisKontak2 = [
+    s.emailUsaha ? `Email: ${s.emailUsaha}` : '',
+    s.sosmedUsaha ? `Web/Sosmed: ${s.sosmedUsaha}` : '',
+    s.npwpUsaha ? `NPWP/NIB: ${s.npwpUsaha}` : ''
+  ].filter(Boolean).join(' • ');
+
   const tglCetak = new Date().toLocaleDateString('id-ID', {
     day: '2-digit', month: 'long', year: 'numeric'
   });
@@ -586,13 +605,14 @@ function injectTemplateCetakKorporat() {
     }
     kop.innerHTML = `
       <div class="print-kop-kiri">
-        <h1>${namaUsaha}</h1>
-        <p>${alamatUsaha} • Telp/WA: ${teleponUsaha}</p>
-        <p>Divisi Keuangan & Akuntansi — Mata Uang: Rupiah (IDR)</p>
+        <h1>${escHtml(namaUsaha)}</h1>
+        <p>${escHtml(barisKontak1)}</p>
+        ${barisKontak2 ? `<p>${escHtml(barisKontak2)}</p>` : ''}
+        <p>${escHtml(s.jenisUsaha ? s.jenisUsaha + ' — ' : '')}Divisi Keuangan &amp; Akuntansi — Mata Uang: Rupiah (IDR)</p>
       </div>
       <div class="print-kop-kanan">
-        <div class="doc-title">${lap.judul}</div>
-        <div class="doc-meta">Tanggal Cetak: ${tglCetak}</div>
+        <div class="doc-title">${escHtml(lap.judul)}</div>
+        <div class="doc-meta">Tanggal Cetak: ${escHtml(tglCetak)}</div>
       </div>
     `;
 
@@ -609,9 +629,10 @@ function injectTemplateCetakKorporat() {
         <div class="sig-name">Bagian Akuntansi</div>
       </div>
       <div class="sig-col">
-        <div>Mengetahui & Menyetujui,</div>
+        <div>Mengetahui &amp; Menyetujui,</div>
         <div class="sig-space"></div>
-        <div class="sig-name">Pemilik / Pimpinan</div>
+        <div class="sig-name">${escHtml(namaPemilik || 'Pemilik / Pimpinan')}</div>
+        ${namaPemilik ? '<div style="font-size: 8pt; color: #475569; margin-top: 2px;">Pemilik / Pimpinan</div>' : ''}
       </div>
     `;
   });

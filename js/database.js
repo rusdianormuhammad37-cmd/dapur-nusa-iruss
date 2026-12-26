@@ -17,8 +17,14 @@ const defaultSatuan = [
 
 const defaultSettings = {
   namaUsaha: 'Warung Nusa Iruss',
+  jenisUsaha: 'Kuliner & F&B',
+  namaPemilik: '',
   alamatUsaha: 'Jl. Brigjen H. Hasan Basri, Banjarmasin',
   teleponUsaha: '0812-3456-7890',
+  emailUsaha: '',
+  sosmedUsaha: '',
+  jamOperasional: '09.00 - 21.00 WITA',
+  npwpUsaha: '',
   catatanStruk: 'Terima kasih telah berbelanja di Warung Nusa Iruss!',
   targetFoodCost: 35,
   defaultBtkl: 2000,
@@ -90,15 +96,184 @@ const defaultData = {
   ]
 };
 
-let db = JSON.parse(localStorage.getItem('dapurNusaDB')) || JSON.parse(JSON.stringify(defaultData));
-if (!Array.isArray(db.bebanOperasional)) db.bebanOperasional = [];
-if (!Array.isArray(db.satuanList) || db.satuanList.length === 0) db.satuanList = JSON.parse(JSON.stringify(defaultSatuan));
-if (!db.settings) db.settings = { ...defaultSettings };
-if (!Array.isArray(db.akunBebanList) || db.akunBebanList.length === 0) db.akunBebanList = JSON.parse(JSON.stringify(defaultAkunBeban));
-if (!Array.isArray(db.bahan)) db.bahan = [];
-if (!Array.isArray(db.menu)) db.menu = [];
-if (!Array.isArray(db.penjualan)) db.penjualan = [];
-if (!Array.isArray(db.jurnal)) db.jurnal = [];
+const APP_ACCOUNTS_KEY = 'umkmApp_accounts';
+const APP_COMPANIES_KEY = 'umkmApp_companies';
+const APP_SESSION_KEY = 'umkmApp_session';
+
+const defaultAppAccounts = [
+  {
+    username: 'admin',
+    password: 'admin123',
+    nama: 'Admin Utama UMKM'
+  }
+];
+
+const defaultCompanies = [
+  {
+    id: 'co_default_wni',
+    ownerUsername: 'admin',
+    namaUsaha: 'Warung Nusa Iruss',
+    jenisUsaha: 'Kuliner & F&B',
+    alamatUsaha: 'Jl. Brigjen H. Hasan Basri, Banjarmasin',
+    modalAwal: 5000000,
+    dbKey: 'dapurNusaDB',
+    isDefaultSeed: true,
+    createdAt: new Date().toISOString()
+  }
+];
+
+function loadAppAccounts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(APP_ACCOUNTS_KEY));
+    if (Array.isArray(raw) && raw.length > 0) return raw;
+  } catch (err) {}
+  localStorage.setItem(APP_ACCOUNTS_KEY, JSON.stringify(defaultAppAccounts));
+  return JSON.parse(JSON.stringify(defaultAppAccounts));
+}
+
+function saveAppAccounts(list) {
+  localStorage.setItem(APP_ACCOUNTS_KEY, JSON.stringify(list));
+}
+
+function loadAppCompanies() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(APP_COMPANIES_KEY));
+    if (Array.isArray(raw) && raw.length > 0) return raw;
+  } catch (err) {}
+  localStorage.setItem(APP_COMPANIES_KEY, JSON.stringify(defaultCompanies));
+  return JSON.parse(JSON.stringify(defaultCompanies));
+}
+
+function saveAppCompanies(list) {
+  localStorage.setItem(APP_COMPANIES_KEY, JSON.stringify(list));
+}
+
+function getCompanyById(companyId) {
+  return loadAppCompanies().find(c => c.id === companyId) || null;
+}
+
+function normalisasiDB(parsed, fallbackNama = 'Warung Nusa Iruss', fallbackJenis = 'Kuliner & F&B', fallbackAlamat = '') {
+  const data = parsed && typeof parsed === 'object' ? parsed : {};
+  if (typeof data.kas !== 'number' || isNaN(data.kas)) data.kas = 0;
+  if (!Array.isArray(data.bebanOperasional)) data.bebanOperasional = [];
+  if (!Array.isArray(data.satuanList) || data.satuanList.length === 0) {
+    data.satuanList = JSON.parse(JSON.stringify(defaultSatuan));
+  }
+  data.settings = {
+    ...defaultSettings,
+    namaUsaha: fallbackNama,
+    jenisUsaha: fallbackJenis,
+    alamatUsaha: fallbackAlamat,
+    catatanStruk: `Terima kasih telah berbelanja di ${fallbackNama}!`,
+    ...(data.settings || {})
+  };
+  if (!Array.isArray(data.akunBebanList) || data.akunBebanList.length === 0) {
+    data.akunBebanList = JSON.parse(JSON.stringify(defaultAkunBeban));
+  }
+  if (!Array.isArray(data.bahan)) data.bahan = [];
+  if (!Array.isArray(data.menu)) data.menu = [];
+  if (!Array.isArray(data.penjualan)) data.penjualan = [];
+  if (!Array.isArray(data.jurnal)) data.jurnal = [];
+  return data;
+}
+
+function buatDataKosongPerusahaan(namaUsaha, jenisUsaha = 'UMKM', alamatUsaha = '', modalAwal = 0) {
+  const modal = Math.max(0, Number(modalAwal) || 0);
+  const jurnal = [];
+  if (modal > 0) {
+    jurnal.push({
+      noBukti: 'JV-001',
+      waktu: new Date().toLocaleString('id-ID'),
+      keterangan: 'Setoran Modal Awal Tunai',
+      entries: [
+        { akun: '101 - Kas', debit: modal, kredit: 0 },
+        { akun: '301 - Modal Pemilik', debit: 0, kredit: modal }
+      ]
+    });
+  }
+
+  return normalisasiDB({
+    kas: modal,
+    satuanList: JSON.parse(JSON.stringify(defaultSatuan)),
+    settings: {
+      ...defaultSettings,
+      namaUsaha,
+      jenisUsaha: jenisUsaha || 'UMKM',
+      alamatUsaha: alamatUsaha || '',
+      teleponUsaha: '',
+      emailUsaha: '',
+      sosmedUsaha: '',
+      jamOperasional: '',
+      npwpUsaha: '',
+      namaPemilik: '',
+      catatanStruk: `Terima kasih telah berbelanja di ${namaUsaha}!`
+    },
+    akunBebanList: JSON.parse(JSON.stringify(defaultAkunBeban)),
+    bahan: [],
+    menu: [],
+    penjualan: [],
+    bebanOperasional: [],
+    jurnal
+  }, namaUsaha, jenisUsaha, alamatUsaha);
+}
+
+let activeCompanyId = null;
+let db = JSON.parse(JSON.stringify(defaultData));
+
+function getActiveDbKey() {
+  const co = activeCompanyId ? getCompanyById(activeCompanyId) : null;
+  return co ? co.dbKey : 'dapurNusaDB';
+}
+
+function loadCompanyDB(companyId) {
+  const co = getCompanyById(companyId);
+  if (!co) return false;
+
+  activeCompanyId = co.id;
+  let stored = null;
+  try {
+    stored = JSON.parse(localStorage.getItem(co.dbKey));
+  } catch (err) {}
+
+  if (stored) {
+    db = normalisasiDB(stored, co.namaUsaha, co.jenisUsaha, co.alamatUsaha);
+  } else if (co.isDefaultSeed) {
+    db = normalisasiDB(JSON.parse(JSON.stringify(defaultData)), co.namaUsaha, co.jenisUsaha, co.alamatUsaha);
+    localStorage.setItem(co.dbKey, JSON.stringify(db));
+  } else {
+    db = buatDataKosongPerusahaan(co.namaUsaha, co.jenisUsaha, co.alamatUsaha, co.modalAwal || 0);
+    localStorage.setItem(co.dbKey, JSON.stringify(db));
+  }
+
+  hitungUlangSemuaHPP();
+  return true;
+}
+
+function sinkronMetadataPerusahaanAktif() {
+  if (!activeCompanyId) return;
+  const list = loadAppCompanies();
+  const idx = list.findIndex(c => c.id === activeCompanyId);
+  if (idx === -1) return;
+
+  list[idx].namaUsaha = db.settings?.namaUsaha || list[idx].namaUsaha;
+  list[idx].jenisUsaha = db.settings?.jenisUsaha || list[idx].jenisUsaha;
+  list[idx].alamatUsaha = db.settings?.alamatUsaha ?? list[idx].alamatUsaha;
+  saveAppCompanies(list);
+
+  const labelEl = document.getElementById('active-company-label');
+  if (labelEl) labelEl.textContent = list[idx].namaUsaha;
+}
+
+// Inisialisasi awal mengikuti sesi yang tersimpan di tab ini
+(function initAwalDB() {
+  loadAppAccounts();
+  loadAppCompanies();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(APP_SESSION_KEY));
+    if (saved?.companyId && loadCompanyDB(saved.companyId)) return;
+  } catch (err) {}
+  loadCompanyDB('co_default_wni');
+})();
 
 function hitungTotalBBBMenu(menu) {
   return (menu.resep || []).reduce((sum, r) => {
@@ -124,7 +299,7 @@ function formatRp(angka) {
 }
 
 function saveDB() {
-  localStorage.setItem('dapurNusaDB', JSON.stringify(db));
+  localStorage.setItem(getActiveDbKey(), JSON.stringify(db));
   renderAllModules();
 }
 
@@ -196,7 +371,7 @@ function gantiPeran(role) {
     },
     dapur: {
       cls: 'role-banner banner-operasional',
-      title: '📦 Mode Staf Gudang & Produksi',
+      title: '📦 Mode Persediaan (Gudang & Produksi)',
       desc: 'Mengelola pembelian bahan baku, stok dapur, komposisi resep, dan perhitungan HPP.',
       tag: 'Inventory & Costing',
       tagCls: 'badge badge-warning'
@@ -244,7 +419,8 @@ function backupDatabaseJSON() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `Backup_Warung_Nusa_Iruss_${new Date().toISOString().slice(0, 10)}.json`;
+  const slugNama = (db.settings?.namaUsaha || 'Usaha_UMKM').replace(/\s+/g, '_');
+  a.download = `Backup_${slugNama}_${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showNotif('File cadangan database (JSON) berhasil diunduh.', 'success', 'Backup Berhasil');
@@ -259,17 +435,17 @@ function restoreDatabaseJSON(event) {
     try {
       const parsed = JSON.parse(e.target.result);
       if (parsed && typeof parsed.kas === 'number' && Array.isArray(parsed.jurnal)) {
-        db = parsed;
-        if (!Array.isArray(db.bebanOperasional)) db.bebanOperasional = [];
-        if (!Array.isArray(db.satuanList) || db.satuanList.length === 0) db.satuanList = JSON.parse(JSON.stringify(defaultSatuan));
-        if (!db.settings) db.settings = { ...defaultSettings };
-        if (!Array.isArray(db.akunBebanList) || db.akunBebanList.length === 0) db.akunBebanList = JSON.parse(JSON.stringify(defaultAkunBeban));
-        if (!Array.isArray(db.bahan)) db.bahan = [];
-        if (!Array.isArray(db.menu)) db.menu = [];
-        if (!Array.isArray(db.penjualan)) db.penjualan = [];
+        const co = activeCompanyId ? getCompanyById(activeCompanyId) : null;
+        db = normalisasiDB(
+          parsed,
+          co ? co.namaUsaha : 'Warung Nusa Iruss',
+          co ? co.jenisUsaha : 'UMKM',
+          co ? co.alamatUsaha : ''
+        );
         hitungUlangSemuaHPP();
+        sinkronMetadataPerusahaanAktif();
         saveDB();
-        showNotif('Data pembukuan berhasil dipulihkan dari file backup.', 'success', 'Restore Berhasil');
+        showNotif('Data pembukuan perusahaan aktif berhasil dipulihkan dari backup.', 'success', 'Restore Berhasil');
       } else {
         showNotif('Format file backup tidak valid atau rusak.', 'error', 'Gagal Restore');
       }
@@ -335,17 +511,24 @@ function showConfirm(judul, pesan, onConfirmCallback) {
 }
 
 function resetData() {
+  const co = activeCompanyId ? getCompanyById(activeCompanyId) : null;
+  const namaLabel = co ? co.namaUsaha : 'usaha ini';
+
   showConfirm(
-    'Reset Data Simulasi?',
-    'Seluruh transaksi penjualan, jurnal, dan perubahan stok akan dikembalikan ke data awal.',
+    `Reset Data ${namaLabel}?`,
+    'Transaksi, jurnal, dan stok pada perusahaan ini aja yang direset. Data perusahaan lain tetap aman.',
     () => {
-      localStorage.removeItem('dapurNusaDB');
-      db = JSON.parse(JSON.stringify(defaultData));
+      if (co && !co.isDefaultSeed) {
+        db = buatDataKosongPerusahaan(co.namaUsaha, co.jenisUsaha, co.alamatUsaha, co.modalAwal || 0);
+      } else {
+        db = normalisasiDB(JSON.parse(JSON.stringify(defaultData)));
+      }
       if (typeof cart !== 'undefined') cart = [];
       if (typeof batalEditMenu === 'function') batalEditMenu();
       else if (typeof resepSementara !== 'undefined') resepSementara = [];
+      sinkronMetadataPerusahaanAktif();
       saveDB();
-      showNotif('Seluruh data berhasil dikembalikan ke simulasi awal.', 'success', 'Data Direset');
+      showNotif(`Data ${namaLabel} berhasil dikembalikan ke awal.`, 'success', 'Data Direset');
     }
   );
 }

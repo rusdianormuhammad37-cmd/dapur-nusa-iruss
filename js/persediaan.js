@@ -94,6 +94,19 @@ function simpanEditBahan(e) {
     return;
   }
 
+  if (satuanBaru !== b.satuan) {
+    const menuPemakai = db.menu.filter(m => (m.resep || []).some(r => r.bahanId === id));
+    if (menuPemakai.length > 0) {
+      const daftarNama = menuPemakai.map(m => m.nama).join(', ');
+      showNotif(
+        `Satuan "${b.nama}" tidak dapat diubah karena masih dipakai pada menu: ${daftarNama}. Ubah resep terkait terlebih dahulu.`,
+        'warning',
+        'Satuan Sedang Digunakan'
+      );
+      return;
+    }
+  }
+
   const nilaiLama = b.stok * b.hargaSatuan;
   b.nama = namaBaru;
   b.stok = stokBaru;
@@ -366,7 +379,10 @@ function simpanMenuBaru() {
 
 function hapusMenu(menuId) {
   showConfirm('Hapus Menu?', 'Menu ini akan dihapus dari daftar kasir dan struktur HPP.', () => {
+    const editIdEl = document.getElementById('edit-menu-id');
+    const sedangDiedit = editIdEl && parseInt(editIdEl.value, 10) === menuId;
     db.menu = db.menu.filter(m => m.id !== menuId);
+    if (sedangDiedit) batalEditMenu();
     saveDB();
     showNotif('Menu berhasil dihapus dari daftar.', 'success', 'Menu Dihapus');
   });
@@ -506,80 +522,149 @@ function hapusAkunBeban(idx) {
   });
 }
 
+function buatInisialUsaha(nama) {
+  const kata = String(nama || '').trim().split(/\s+/).filter(Boolean);
+  if (kata.length === 0) return 'WN';
+  if (kata.length === 1) return kata[0].slice(0, 2).toUpperCase();
+  return (kata[0][0] + kata[1][0]).toUpperCase();
+}
+
 function bukaEditProfilUsaha() {
-  document.getElementById('profil-view-card').style.display = 'none';
-  document.getElementById('profil-edit-card').style.display = 'block';
+  renderPengaturan();
+  const viewCard = document.getElementById('profil-view-card');
+  const editCard = document.getElementById('profil-edit-card');
+  if (viewCard) viewCard.style.display = 'none';
+  if (editCard) editCard.style.display = 'block';
 }
 
 function tutupEditProfilUsaha() {
-  document.getElementById('profil-edit-card').style.display = 'none';
-  document.getElementById('profil-view-card').style.display = 'block';
+  renderPengaturan();
+  const editCard = document.getElementById('profil-edit-card');
+  const viewCard = document.getElementById('profil-view-card');
+  if (editCard) editCard.style.display = 'none';
+  if (viewCard) viewCard.style.display = 'block';
 }
 
 function renderPengaturan() {
   if (!db.settings) return;
 
-  const namaUsaha = db.settings.namaUsaha || 'Warung Nusa Iruss';
-  const brandTitle = document.getElementById('brand-title');
-  if (brandTitle) brandTitle.textContent = namaUsaha;
+  const s = db.settings;
+  const namaUsaha = s.namaUsaha || 'Warung Nusa Iruss';
+  const inisial = buatInisialUsaha(namaUsaha);
+  const targetFC = Number(s.targetFoodCost) || 35;
+  const defaultBtkl = Number(s.defaultBtkl ?? 2000) || 0;
+  const defaultBop = Number(s.defaultBop ?? 1500) || 0;
 
-  document.querySelectorAll('.nama-usaha-display').forEach(el => {
-    el.textContent = namaUsaha;
-  });
-
-  const strukAlamat = document.getElementById('struk-alamat');
-  if (strukAlamat && db.settings.alamatUsaha) {
-    strukAlamat.textContent = `${db.settings.alamatUsaha}${db.settings.teleponUsaha ? ' • ' + db.settings.teleponUsaha : ''}`;
-  }
-
-  const strukCatatan = document.getElementById('struk-catatan');
-  if (strukCatatan && db.settings.catatanStruk) {
-    strukCatatan.innerHTML = `${db.settings.catatanStruk}<br>Transaksi telah terposting otomatis ke Jurnal Umum.`;
-  }
-
-  const setNama = document.getElementById('set-nama-usaha');
-  if (!setNama) return;
-
-  setNama.value = namaUsaha;
-  document.getElementById('set-alamat-usaha').value = db.settings.alamatUsaha || '';
-  document.getElementById('set-telepon-usaha').value = db.settings.teleponUsaha || '';
-  document.getElementById('set-food-cost').value = db.settings.targetFoodCost || 35;
-  document.getElementById('set-default-btkl').value = db.settings.defaultBtkl ?? 2000;
-  document.getElementById('set-default-bop').value = db.settings.defaultBop ?? 1500;
-  document.getElementById('set-catatan-struk').value = db.settings.catatanStruk || '';
-}
-
-function simpanPengaturanUsaha(e) {
-  e.preventDefault();
-  db.settings = {
-    namaUsaha: document.getElementById('set-nama-usaha').value.trim(),
-    alamatUsaha: document.getElementById('set-alamat-usaha').value.trim(),
-    teleponUsaha: document.getElementById('set-telepon-usaha').value.trim(),
-    targetFoodCost: parseFloat(document.getElementById('set-food-cost').value) || 35,
-    defaultBtkl: parseFloat(document.getElementById('set-default-btkl').value) || 0,
-    defaultBop: parseFloat(document.getElementById('set-default-bop').value) || 0,
-    catatanStruk: document.getElementById('set-catatan-struk').value.trim()
-  };
-
-  if (!document.getElementById('edit-menu-id').value) {
-    document.getElementById('menu-btkl').value = db.settings.defaultBtkl;
-    document.getElementById('menu-bop').value = db.settings.defaultBop;
-  }
   const setText = (id, val) => {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   };
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+
+  document.title = `${namaUsaha} — Enterprise POS & Cost Accounting`;
+  setText('brand-title', namaUsaha);
+  setText('profil-logo-preview', inisial);
+  document.querySelectorAll('.brand-logo, .login-logo-badge').forEach(el => {
+    el.textContent = inisial;
+  });
+  document.querySelectorAll('.nama-usaha-display').forEach(el => {
+    el.textContent = namaUsaha;
+  });
+
+  const alamatDanTelp = [s.alamatUsaha, s.teleponUsaha].filter(Boolean).join(' • ');
+  setText('struk-alamat', alamatDanTelp);
+
+  const infoKontakStruk = [
+    s.emailUsaha,
+    s.sosmedUsaha,
+    s.jamOperasional ? `Buka: ${s.jamOperasional}` : ''
+  ].filter(Boolean).join(' • ');
+  const strukKontak = document.getElementById('struk-kontak');
+  if (strukKontak) {
+    strukKontak.textContent = infoKontakStruk;
+    strukKontak.style.display = infoKontakStruk ? 'block' : 'none';
+  }
+
+  const strukCatatan = document.getElementById('struk-catatan');
+  if (strukCatatan) {
+    strukCatatan.innerHTML = '';
+    if (s.catatanStruk) {
+      strukCatatan.appendChild(document.createTextNode(s.catatanStruk));
+      strukCatatan.appendChild(document.createElement('br'));
+    }
+    strukCatatan.appendChild(
+      document.createTextNode('Transaksi telah terposting otomatis ke Jurnal Umum.')
+    );
+  }
+
   setText('view-nama-usaha', namaUsaha);
-  setText('view-alamat-usaha', db.settings.alamatUsaha || '-');
-  setText('view-telepon-usaha', db.settings.teleponUsaha || '-');
-  setText('view-food-cost', `${db.settings.targetFoodCost || 35}%`);
-  setText('view-default-btkl', formatRp(db.settings.defaultBtkl ?? 2000));
-  setText('view-default-bop', formatRp(db.settings.defaultBop ?? 1500));
-  setText('view-catatan-struk', db.settings.catatanStruk || '-');
+  setText('view-jenis-usaha', s.jenisUsaha || 'Belum diatur');
+  setText('view-alamat-usaha', s.alamatUsaha || 'Alamat belum diisi');
+  setText('view-pemilik-usaha', s.namaPemilik || 'Belum diisi');
+  setText('view-telepon-usaha', s.teleponUsaha || 'Belum diisi');
+  setText('view-email-usaha', s.emailUsaha || 'Belum diisi');
+  setText('view-sosmed-usaha', s.sosmedUsaha || 'Belum diisi');
+  setText('view-jam-usaha', s.jamOperasional || 'Belum diisi');
+  setText('view-npwp-usaha', s.npwpUsaha || 'Belum diisi');
+  setText('view-food-cost', `${targetFC}%`);
+  setText('view-default-btkl', formatRp(defaultBtkl));
+  setText('view-default-bop', formatRp(defaultBop));
+  setText('view-catatan-struk', s.catatanStruk || '-');
+
+  setVal('set-nama-usaha', namaUsaha);
+  setVal('set-jenis-usaha', s.jenisUsaha || '');
+  setVal('set-pemilik-usaha', s.namaPemilik || '');
+  setVal('set-alamat-usaha', s.alamatUsaha || '');
+  setVal('set-telepon-usaha', s.teleponUsaha || '');
+  setVal('set-email-usaha', s.emailUsaha || '');
+  setVal('set-sosmed-usaha', s.sosmedUsaha || '');
+  setVal('set-jam-usaha', s.jamOperasional || '');
+  setVal('set-npwp-usaha', s.npwpUsaha || '');
+  setVal('set-food-cost', targetFC);
+  setVal('set-default-btkl', defaultBtkl);
+  setVal('set-default-bop', defaultBop);
+  setVal('set-catatan-struk', s.catatanStruk || '');
+}
+
+function simpanPengaturanUsaha(e) {
+  e.preventDefault();
+  const namaUsaha = document.getElementById('set-nama-usaha').value.trim() || 'Warung Nusa Iruss';
+  const rawFC = parseFloat(document.getElementById('set-food-cost').value);
+  const targetFoodCost = isNaN(rawFC) ? 35 : Math.min(90, Math.max(10, rawFC));
+  const rawBtkl = parseFloat(document.getElementById('set-default-btkl').value);
+  const rawBop = parseFloat(document.getElementById('set-default-bop').value);
+
+  db.settings = {
+    namaUsaha,
+    jenisUsaha: document.getElementById('set-jenis-usaha').value.trim(),
+    namaPemilik: document.getElementById('set-pemilik-usaha').value.trim(),
+    alamatUsaha: document.getElementById('set-alamat-usaha').value.trim(),
+    teleponUsaha: document.getElementById('set-telepon-usaha').value.trim(),
+    emailUsaha: document.getElementById('set-email-usaha').value.trim(),
+    sosmedUsaha: document.getElementById('set-sosmed-usaha').value.trim(),
+    jamOperasional: document.getElementById('set-jam-usaha').value.trim(),
+    npwpUsaha: document.getElementById('set-npwp-usaha').value.trim(),
+    targetFoodCost,
+    defaultBtkl: isNaN(rawBtkl) ? 0 : Math.max(0, rawBtkl),
+    defaultBop: isNaN(rawBop) ? 0 : Math.max(0, rawBop),
+    catatanStruk: document.getElementById('set-catatan-struk').value.trim()
+  };
+
+  const editMenuIdEl = document.getElementById('edit-menu-id');
+  if (editMenuIdEl && !editMenuIdEl.value) {
+    const btklEl = document.getElementById('menu-btkl');
+    const bopEl = document.getElementById('menu-bop');
+    if (btklEl) btklEl.value = db.settings.defaultBtkl;
+    if (bopEl) bopEl.value = db.settings.defaultBop;
+  }
 
   saveDB();
-  showNotif('Pengaturan usaha dan standar kalkulasi HPP berhasil disimpan.', 'success', 'Pengaturan Disimpan');
+  if (typeof sinkronMetadataPerusahaanAktif === 'function') sinkronMetadataPerusahaanAktif();
   tutupEditProfilUsaha();
+  showNotif('Pengaturan usaha dan standar kalkulasi HPP berhasil disimpan.', 'success', 'Pengaturan Disimpan');
 }
 
 function renderPersediaan() {

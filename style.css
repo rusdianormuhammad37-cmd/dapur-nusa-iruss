@@ -2768,3 +2768,1232 @@ aside #nav-pengaturan:hover .nav-ico svg {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Penyesuaian layout profil usaha dengan field tambahan */
+.profil-premium-card,
+#set-card-owner .card-narrow {
+  max-width: 820px;
+}
+
+.profil-section-label {
+  padding: 16px 24px 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.profil-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 10px 24px 16px;
+}
+
+.profil-meta-item strong {
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.form-section-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin: 18px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.form-section-title:first-of-type {
+  margin-top: 0;
+}
+
+.badge-jenis-usaha {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+
+@media (max-width: 900px) {
+  .profil-meta-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .profil-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================
+   LOGIN 3 TAHAP & MULTI-PERUSAHAAN UMKM
+   ========================================= */
+.login-container {
+  max-width: 1000px;
+}
+
+.login-form-panel {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  justify-content: flex-start;
+}
+
+.gateway-logo-badge {
+  position: relative;
+  overflow: hidden;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(37, 99, 235, 0.35));
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.08rem;
+  color: #ffffff;
+  letter-spacing: 0.6px;
+  animation: logoFloatGlow 3.2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.gateway-logo-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  animation: logoShineSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.gateway-app-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+}
+
+.auth-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.stepper-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #94a3b8;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stepper-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.stepper-item.active {
+  color: var(--primary);
+}
+
+.stepper-item.active .stepper-num {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+}
+
+.stepper-item.done {
+  color: var(--success);
+}
+
+.stepper-item.done .stepper-num {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+
+.stepper-line {
+  flex: 1;
+  height: 2px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  transition: background 0.25s ease;
+}
+
+.stepper-line.done {
+  background: var(--success);
+}
+
+.auth-step-panel {
+  animation: slideUpFade 0.26s ease;
+}
+
+.auth-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+
+.auth-mode-tab {
+  background: transparent;
+  border: none;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.auth-mode-tab.active {
+  background: #ffffff;
+  color: var(--primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.company-list-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 270px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.company-empty-state {
+  text-align: center;
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  color: #64748b;
+}
+
+.company-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.company-card:hover,
+.company-card.is-current {
+  background: #eff6ff;
+  border-color: #60a5fa;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.25);
+}
+
+.company-card-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 0.96rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.company-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.company-card-info strong {
+  font-size: 0.94rem;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.company-card-info > span {
+  font-size: 0.76rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.company-card-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 0.74rem;
+  color: #475569;
+  margin-top: 3px;
+}
+
+.company-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.company-del-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #94a3b8;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.company-del-btn:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.company-arrow {
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.company-add-form {
+  margin-top: 14px;
+  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+}
+
+.active-company-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 11px 14px;
+  border-radius: 14px;
+  margin-bottom: 16px;
+}
+
+.role-select-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.role-select-card {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px 14px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.role-select-card:hover {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.3);
+}
+
+.role-select-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  margin-bottom: 2px;
+}
+
+.role-icon-blue { background: #dbeafe; }
+.role-icon-green { background: #d1fae5; }
+.role-icon-amber { background: #fef3c7; }
+.role-icon-purple { background: #ede9fe; }
+
+.role-select-card strong {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1rem;
+  color: #0f172a;
+}
+
+.role-select-card span {
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: #64748b;
+}
+
+.auth-step-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.auth-back-link {
+  background: none;
+  border: none;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.auth-back-link:hover {
+  color: var(--primary);
+}
+
+/* Tombol Ganti Usaha & Ganti Bagian di Sidebar */
+.sidebar-switch-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.btn-sidebar-switch {
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: rgba(56, 189, 248, 0.12);
+  color: #bae6fd;
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  transition: all 0.2s ease;
+}
+
+.btn-sidebar-switch:hover {
+  background: rgba(56, 189, 248, 0.24);
+  color: #ffffff;
+  border-color: rgba(125, 211, 252, 0.55);
+}
+
+@media (max-width: 820px) {
+  .login-form-panel {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+@media (max-width: 520px) {
+  .role-select-grid {
+    grid-template-columns: 1fr;
+  }
+  .stepper-label {
+    display: none;
+  }
+}
+
+/* Pastikan modal & notifikasi selalu di atas layar login */
+.modal-overlay {
+  z-index: 10020;
+}
+
+.toast-container {
+  z-index: 10050;
+}
+
+/* Daftar kegunaan aplikasi di panel kiri login */
+.login-feature-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.login-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.feature-item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+.login-feature-item strong {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+
+.login-feature-item span {
+  display: block;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+/* Area klik lebih lega untuk tombol kembali di form login */
+.auth-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  margin-left: -10px;
+  border-radius: 8px;
+  position: relative;
+  z-index: 2;
+}
+
+.auth-back-link:hover {
+  background: #eff6ff;
+}
+
+/* =========================================
+   POLISHING LOGO PREMIUM & PANEL TANPA GULIR
+   ========================================= */
+.login-overlay {
+  padding: 16px;
+}
+
+.login-container {
+  max-width: 980px;
+  align-items: stretch;
+}
+
+/* --- Panel Kiri: Logo & Tipografi Rapi --- */
+.login-brand-panel {
+  padding: 26px 30px;
+  background: linear-gradient(155deg, #070d1a 0%, #0e1c3a 48%, #1e3a8a 100%);
+}
+
+.gateway-logo-badge {
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #0c1f4a 0%, #173673 60%, #1d4ed8 100%);
+  border: 1px solid rgba(125, 211, 252, 0.36);
+  box-shadow:
+    0 10px 24px -6px rgba(2, 132, 199, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.gateway-logo-badge svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+.gateway-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gateway-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gateway-app-name {
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.login-brand-top span.gateway-umkm-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  line-height: 1;
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(125, 211, 252, 0.34);
+}
+
+.login-brand-top span.gateway-app-sub {
+  margin-top: 0;
+  font-size: 0.74rem;
+  color: #93c5fd;
+  opacity: 0.9;
+}
+
+.login-hero-copy {
+  margin: 18px 0;
+}
+
+.login-status-pill {
+  margin-bottom: 11px;
+  padding: 4px 11px;
+  font-size: 0.71rem;
+}
+
+.login-hero-copy h2 {
+  font-size: 1.5rem;
+  line-height: 1.24;
+  margin-bottom: 10px;
+}
+
+.hero-accent {
+  background: linear-gradient(90deg, #7dd3fc 0%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.login-hero-copy p {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.login-feature-list {
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.login-feature-item {
+  align-items: center;
+  padding: 10px 12px;
+  gap: 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(148, 197, 255, 0.14);
+}
+
+.login-feature-item .feature-item-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  flex-shrink: 0;
+  color: #7dd3fc;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(37, 99, 235, 0.22));
+  border: 1px solid rgba(125, 211, 252, 0.28);
+}
+
+.login-feature-item > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.login-feature-item strong {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #f8fafc;
+  line-height: 1.25;
+}
+
+.login-feature-item > div > span {
+  display: block;
+  font-size: 0.73rem;
+  line-height: 1.38;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.login-feature-pills {
+  gap: 8px;
+}
+
+.feature-pill {
+  padding: 5px 11px;
+  font-size: 0.72rem;
+}
+
+.feature-pill svg {
+  color: #34d399;
+}
+
+/* --- Panel Kanan: Padat & Tanpa Gulir --- */
+.login-form-panel {
+  max-height: none;
+  overflow: visible;
+  padding: 24px 32px 22px;
+  justify-content: flex-start;
+}
+
+.auth-stepper {
+  margin-bottom: 16px;
+  padding-bottom: 13px;
+}
+
+.login-form-header {
+  margin-bottom: 14px;
+}
+
+.login-form-header h3 {
+  font-size: 1.38rem;
+  margin-top: 7px;
+  margin-bottom: 3px;
+}
+
+.login-form-header p {
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.auth-mode-tabs {
+  margin-bottom: 14px;
+  padding: 3px;
+}
+
+.auth-mode-tab {
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}
+
+.login-form-panel .form-group {
+  margin-bottom: 12px;
+}
+
+.login-form-panel label {
+  font-size: 0.79rem;
+  margin-bottom: 5px;
+}
+
+.login-form-panel .input-with-icon input {
+  height: 41px;
+  font-size: 0.86rem;
+}
+
+.login-form-panel input:not(.input-with-icon input) {
+  padding: 9px 12px;
+  font-size: 0.86rem;
+}
+
+.login-submit-btn {
+  height: 42px;
+  margin-top: 6px;
+  font-size: 0.89rem;
+}
+
+.demo-accounts-box {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.demo-title {
+  margin-bottom: 7px;
+  font-size: 0.67rem;
+}
+
+.demo-chip-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 13px;
+  gap: 10px;
+}
+
+.demo-chip-inline code {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Daftar usaha di Tahap 2 tetap gulir di dalam kotaknya sendiri */
+.company-list-scroll {
+  max-height: 215px;
+}
+
+#auth-step-2:has(#form-add-company[style*="block"]) .company-list-scroll {
+  max-height: 92px;
+}
+
+.company-add-form {
+  margin-top: 10px;
+  padding: 13px 14px;
+}
+
+.auth-step-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+@media (max-width: 820px) {
+  .login-form-panel {
+    padding: 24px 20px;
+  }
+}
+
+/* =========================================
+   KUNCI TANPA GULIR & LOGO PREMIUM V15
+   ========================================= */
+html:has(#login-screen[style*="flex"]),
+body:has(#login-screen[style*="flex"]) {
+  overflow: hidden !important;
+  height: 100vh !important;
+}
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: 12px 16px;
+  overflow: hidden !important;
+  box-sizing: border-box;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 960px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  border-radius: 22px;
+  align-items: stretch;
+}
+
+/* Logo emblem berlapis & wordmark dual-tone */
+.gateway-logo-badge {
+  position: relative;
+  overflow: hidden;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(145deg, #06132b 0%, #0d224c 52%, #183a7a 100%) padding-box,
+    linear-gradient(140deg, rgba(224, 242, 254, 0.85) 0%, rgba(56, 189, 248, 0.25) 45%, rgba(52, 211, 153, 0.72) 100%) border-box;
+  box-shadow:
+    0 12px 26px -8px rgba(2, 132, 199, 0.58),
+    0 0 0 4px rgba(56, 189, 248, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  animation: none;
+}
+
+.gateway-logo-badge::after {
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  animation: logoShineSweep 6s ease-in-out infinite;
+}
+
+.login-brand-top .gateway-app-name span.brand-biz-accent {
+  display: inline;
+  margin-top: 0;
+  font-size: inherit;
+  opacity: 1;
+  background: linear-gradient(90deg, #7dd3fc 0%, #34d399 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.login-brand-top span.gateway-umkm-pill {
+  border-color: rgba(52, 211, 153, 0.38);
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+}
+
+/* Padatkan panel kiri biar pil bawah nggak mepet */
+.login-brand-panel {
+  padding: 20px 26px;
+  justify-content: space-between;
+}
+
+.login-hero-copy {
+  margin: 10px 0;
+}
+
+.login-status-pill {
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  font-size: 0.7rem;
+}
+
+.login-hero-copy h2 {
+  font-size: 1.38rem;
+  line-height: 1.22;
+  margin-bottom: 6px;
+}
+
+.login-hero-copy p {
+  font-size: 0.78rem;
+  line-height: 1.46;
+}
+
+.login-feature-list {
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.login-feature-item {
+  padding: 8px 11px;
+  gap: 10px;
+  border-radius: 11px;
+}
+
+.login-feature-item .feature-item-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.login-feature-item strong {
+  font-size: 0.8rem;
+}
+
+.login-feature-item > div > span {
+  font-size: 0.71rem;
+  line-height: 1.32;
+  margin-top: 1px;
+}
+
+.feature-pill {
+  padding: 4px 10px;
+  font-size: 0.7rem;
+}
+
+/* Padatkan panel kanan biar 3 tahap bebas gulir */
+.login-form-panel {
+  padding: 18px 28px 16px;
+  max-height: none;
+  overflow: hidden;
+  justify-content: flex-start;
+}
+
+.auth-stepper {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+}
+
+.login-form-header {
+  margin-bottom: 10px;
+}
+
+.login-form-header h3 {
+  font-size: 1.28rem;
+  margin-top: 5px;
+  margin-bottom: 2px;
+}
+
+.login-form-header p {
+  font-size: 0.79rem;
+  line-height: 1.35;
+}
+
+.auth-mode-tabs {
+  margin-bottom: 11px;
+}
+
+.login-form-panel .form-group {
+  margin-bottom: 9px;
+}
+
+.login-form-panel .input-with-icon input {
+  height: 38px;
+  font-size: 0.84rem;
+}
+
+.login-form-panel input:not(.input-with-icon input) {
+  padding: 7px 11px;
+  font-size: 0.84rem;
+}
+
+.login-submit-btn {
+  height: 39px;
+  margin-top: 4px;
+  font-size: 0.86rem;
+}
+
+.demo-accounts-box {
+  margin-top: 10px;
+  padding-top: 9px;
+}
+
+.company-list-scroll {
+  max-height: 195px;
+}
+
+#auth-step-2:has(#form-add-company[style*="block"]) .company-list-scroll {
+  max-height: 76px;
+}
+
+.company-add-form {
+  margin-top: 8px;
+  padding: 10px 12px;
+}
+
+.company-add-form .form-group {
+  margin-bottom: 7px;
+}
+
+/* Tahap 3 ringkas dengan ikon SVG sejajar judul */
+.active-company-chip {
+  padding: 8px 12px;
+  margin-bottom: 11px;
+  border-radius: 12px;
+}
+
+.active-company-chip .company-card-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.role-select-grid {
+  gap: 9px;
+}
+
+.role-select-card {
+  padding: 11px 12px;
+  gap: 6px;
+  border-radius: 12px;
+}
+
+.role-card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.role-select-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.role-icon-blue { background: #dbeafe; color: #1d4ed8; }
+.role-icon-green { background: #d1fae5; color: #047857; }
+.role-icon-amber { background: #fef3c7; color: #b45309; }
+.role-icon-purple { background: #ede9fe; color: #6d28d9; }
+
+.role-select-card strong {
+  font-size: 0.93rem;
+}
+
+.role-select-card span {
+  font-size: 0.73rem;
+  line-height: 1.32;
+}
+
+.auth-step-footer {
+  margin-top: 11px;
+  padding-top: 8px;
+}
+
+/* Tetap bisa digulir kalau dibuka di layar HP kecil */
+@media (max-width: 820px), (max-height: 500px) {
+  html:has(#login-screen[style*="flex"]),
+  body:has(#login-screen[style*="flex"]) {
+    overflow: auto !important;
+    height: auto !important;
+  }
+
+  .login-overlay {
+    overflow-y: auto !important;
+    align-items: flex-start;
+  }
+
+  .login-container {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .login-form-panel {
+    overflow: visible;
+    padding: 20px;
+  }
+}
+
+/* =========================================
+   UKURAN SAMA & TETAP DI SEMUA TAHAP LOGIN V16
+   ========================================= */
+.login-container {
+  width: 100%;
+  max-width: 960px;
+  height: 520px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  align-items: stretch;
+}
+
+.login-brand-panel,
+.login-form-panel {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.login-form-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 28px 16px;
+  overflow: hidden;
+}
+
+/* Tiap tahap mengisi tinggi panel penuh biar posisi footer konsisten */
+.auth-step-panel.active:not([style*="none"]),
+.auth-step-panel[style*="block"] {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.demo-accounts-box {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.auth-step-footer {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+/* Tahap 1 tab daftar tetap muat tanpa ubah tinggi kartu */
+#form-app-register .form-group {
+  margin-bottom: 8px;
+}
+
+#form-app-register .inline-input-group {
+  margin-bottom: 10px !important;
+}
+
+/* Tahap 2: gulir internal pas perusahaan banyak, ukuran kartu tetap */
+.company-list-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 245px;
+  overflow-y: auto;
+}
+
+#btn-toggle-add-company {
+  margin-top: 10px !important;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+
+/* Pas form tambah perusahaan dibuka, daftar disembunyikan sementara biar rapi */
+#auth-step-2:has(#form-add-company[style*="block"]) .company-list-scroll {
+  display: none;
+}
+
+.company-add-form {
+  margin-top: 0;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+}
+
+/* Tahap 3: kartu bagian proporsional di dalam tinggi tetap */
+.active-company-chip {
+  flex-shrink: 0;
+}
+
+.role-select-grid {
+  gap: 11px;
+  margin-bottom: 10px;
+}
+
+.role-select-card {
+  padding: 15px 14px;
+  gap: 7px;
+  justify-content: center;
+}
+
+/* Layar HP atau jendela sangat pendek tetap fleksibel & bisa digulir */
+@media (max-width: 820px), (max-height: 500px) {
+  .login-container {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .login-brand-panel,
+  .login-form-panel {
+    height: auto;
+  }
+
+  .auth-step-panel.active:not([style*="none"]),
+  .auth-step-panel[style*="block"] {
+    flex: none;
+  }
+
+  .company-list-scroll {
+    max-height: 220px;
+  }
+}
