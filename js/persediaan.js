@@ -564,6 +564,7 @@ function renderPengaturan() {
     if (el) el.value = val;
   };
 
+
   document.title = `${namaUsaha} — Enterprise POS & Cost Accounting`;
   setText('brand-title', namaUsaha);
   setText('profil-logo-preview', inisial);
@@ -627,6 +628,11 @@ function renderPengaturan() {
   setVal('set-default-btkl', defaultBtkl);
   setVal('set-default-bop', defaultBop);
   setVal('set-catatan-struk', s.catatanStruk || '');
+  const rc = s.roleCodes || { owner: '0000', akuntansi: '1111', dapur: '2222', kasir: '3333' };
+  setVal('code-owner', rc.owner ?? '0000');
+  setVal('code-akuntansi', rc.akuntansi ?? '1111');
+  setVal('code-dapur', rc.dapur ?? '2222');
+  setVal('code-kasir', rc.kasir ?? '3333');
 }
 
 function simpanPengaturanUsaha(e) {
@@ -638,6 +644,7 @@ function simpanPengaturanUsaha(e) {
   const rawBop = parseFloat(document.getElementById('set-default-bop').value);
 
   db.settings = {
+    ...(db.settings || {}),
     namaUsaha,
     jenisUsaha: document.getElementById('set-jenis-usaha').value.trim(),
     namaPemilik: document.getElementById('set-pemilik-usaha').value.trim(),
@@ -665,6 +672,26 @@ function simpanPengaturanUsaha(e) {
   if (typeof sinkronMetadataPerusahaanAktif === 'function') sinkronMetadataPerusahaanAktif();
   tutupEditProfilUsaha();
   showNotif('Pengaturan usaha dan standar kalkulasi HPP berhasil disimpan.', 'success', 'Pengaturan Disimpan');
+}
+
+function simpanKodeBagian(e) {
+  e.preventDefault();
+  const owner = (document.getElementById('code-owner')?.value || '').trim();
+  const akuntansi = (document.getElementById('code-akuntansi')?.value || '').trim();
+  const dapur = (document.getElementById('code-dapur')?.value || '').trim();
+  const kasir = (document.getElementById('code-kasir')?.value || '').trim();
+
+  if (!owner || !akuntansi || !dapur || !kasir) {
+    showNotif('Semua kode bagian wajib diisi.', 'warning', 'Kode Belum Lengkap');
+    return;
+  }
+
+  db.settings = {
+    ...(db.settings || {}),
+    roleCodes: { owner, akuntansi, dapur, kasir }
+  };
+  saveDB();
+  showNotif('Kode akses untuk Owner, Akuntansi, Persediaan, dan Kasir berhasil disimpan.', 'success', 'Kode Diperbarui');
 }
 
 function renderPersediaan() {

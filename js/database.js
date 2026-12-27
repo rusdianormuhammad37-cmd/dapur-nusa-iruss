@@ -28,7 +28,13 @@ const defaultSettings = {
   catatanStruk: 'Terima kasih telah berbelanja di Warung Nusa Iruss!',
   targetFoodCost: 35,
   defaultBtkl: 2000,
-  defaultBop: 1500
+  defaultBop: 1500,
+  roleCodes: {
+    owner: '0000',
+    akuntansi: '1111',
+    dapur: '2222',
+    kasir: '3333'
+  }
 };
 
 const defaultAkunBeban = [
@@ -159,7 +165,13 @@ function normalisasiDB(parsed, fallbackNama = 'Warung Nusa Iruss', fallbackJenis
   if (!Array.isArray(data.satuanList) || data.satuanList.length === 0) {
     data.satuanList = JSON.parse(JSON.stringify(defaultSatuan));
   }
-  data.settings = {
+  const defaultRoleCodes = {
+    owner: '0000',
+    akuntansi: '1111',
+    dapur: '2222',
+    kasir: '3333'
+  };
+  const mergedSettings = {
     ...defaultSettings,
     namaUsaha: fallbackNama,
     jenisUsaha: fallbackJenis,
@@ -167,6 +179,11 @@ function normalisasiDB(parsed, fallbackNama = 'Warung Nusa Iruss', fallbackJenis
     catatanStruk: `Terima kasih telah berbelanja di ${fallbackNama}!`,
     ...(data.settings || {})
   };
+  mergedSettings.roleCodes = {
+    ...defaultRoleCodes,
+    ...((data.settings && data.settings.roleCodes) || {})
+  };
+  data.settings = mergedSettings;
   if (!Array.isArray(data.akunBebanList) || data.akunBebanList.length === 0) {
     data.akunBebanList = JSON.parse(JSON.stringify(defaultAkunBeban));
   }

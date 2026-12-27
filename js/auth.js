@@ -368,10 +368,66 @@ function pilihPerusahaan(companyId) {
   tampilkanStepLogin(3);
 }
 
+let pendingRoleSelection = null;
+
+function getRoleCodesForActiveCompany() {
+  const fallback = { owner: '0000', akuntansi: '1111', dapur: '2222', kasir: '3333' };
+  const session = getSession();
+  if (!session?.companyId) return fallback;
+
+  const co = getCompanyById(session.companyId);
+  if (!co) return fallback;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(co.dbKey));
+    return { ...fallback, ...(saved?.settings?.roleCodes || {}) };
+  } catch (err) {
+    return fallback;
+  }
+}
+
 function pilihBagian(role) {
   const session = getSession();
   if (!session?.appUser || !session?.companyId || !daftarBagian[role]) return;
 
+  pendingRoleSelection = role;
+  const bagian = daftarBagian[role];
+  const titleEl = document.getElementById('role-code-title');
+  const descEl = document.getElementById('role-code-desc');
+  const inputEl = document.getElementById('input-role-code');
+  const modalEl = document.getElementById('modal-role-code');
+
+  if (titleEl) titleEl.textContent = `Kode Masuk: ${bagian.nama}`;
+  if (descEl) descEl.textContent = 'Masukkan kode khusus yang telah ditetapkan Owner untuk bagian ini.';
+  if (inputEl) {
+    inputEl.value = '';
+    setTimeout(() => inputEl.focus(), 50);
+  }
+  if (modalEl) modalEl.style.display = 'flex';
+}
+
+function tutupModalKodeBagian() {
+  pendingRoleSelection = null;
+  const modalEl = document.getElementById('modal-role-code');
+  if (modalEl) modalEl.style.display = 'none';
+}
+
+function submitKodeBagian(e) {
+  e.preventDefault();
+  const role = pendingRoleSelection;
+  const session = getSession();
+  if (!role || !session?.appUser || !session?.companyId) return;
+
+  const inputCode = (document.getElementById('input-role-code')?.value || '').trim();
+  const codes = getRoleCodesForActiveCompany();
+  const expectedCode = String(codes[role] || '').trim();
+
+  if (inputCode !== expectedCode) {
+    showNotif('Kode akses bagian tidak sesuai dengan pengaturan Owner.', 'error', 'Kode Salah');
+    return;
+  }
+
+  tutupModalKodeBagian();
   session.role = role;
   saveSession(session);
   terapkanSesiLengkap(session);

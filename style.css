@@ -1470,6 +1470,7 @@ tr:hover td { background-color: #f8fbfd; }
   justify-content: center;
   z-index: 10020;
   padding: 16px;
+  overflow-y: auto;
 }
 
 .receipt-box {
@@ -2647,10 +2648,28 @@ body:has(#login-screen[style*="flex"]) {
   .sig-col .sig-space { height: 54px; }
   .sig-col .sig-name { font-weight: 700; border-top: 1px solid #0f172a; padding-top: 4px; }
 
+ .modal-backdrop,
+  #modal-confirm {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.45);
+  }
+
+  #modal-confirm.show,
+  #modal-confirm.active,
+  #modal-confirm[data-open="true"] {
+    display: flex;
+  }
+
   body:has(#modal-struk[style*="flex"]) main { display: none !important; }
   #modal-struk[style*="flex"] { position: static !important; background: none !important; display: block !important; }
   .receipt-box { box-shadow: none !important; border: none !important; width: 80mm !important; margin: 0 auto !important; }
 }
+
 
 /* ===== Sidebar Footer Actions (Premium Minimalist) ===== */
 .sidebar-footer-actions {

@@ -1221,6 +1221,38 @@
             </div>
           </form>
         </div>
+
+        <!-- TARUH KARTU KODE AKSES BAGIAN DI SINI -->
+        <div class="card profil-premium-card" style="margin-top: 18px; padding: 20px 24px !important;">
+          <div class="card-header-flex">
+            <div>
+              <h3>Kode Akses Khusus Tiap Bagian</h3>
+              <p class="subtitle" style="font-size: 0.78rem;">Wajib diisi saat masuk pada Tahap 3 di layar login untuk perusahaan ini.</p>
+            </div>
+            <span class="badge badge-blue">Khusus Owner</span>
+          </div>
+          <form onsubmit="simpanKodeBagian(event)">
+            <div class="grid-2" style="gap: 12px;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="code-owner">Kode Owner</label>
+                <input type="text" id="code-owner" required />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="code-akuntansi">Kode Akuntansi</label>
+                <input type="text" id="code-akuntansi" required />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="code-dapur">Kode Persediaan</label>
+                <input type="text" id="code-dapur" required />
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="code-kasir">Kode Kasir</label>
+                <input type="text" id="code-kasir" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-success" style="margin-top: 14px;">Simpan Kode Bagian</button>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -1305,6 +1337,28 @@
       </div>
     </div>
   </div>
+
+  <!-- TARUH MODAL KODE AKSES BAGIAN DI SINI -->
+  <div id="modal-role-code" class="modal-overlay" style="display: none;" onclick="if (event.target === this) tutupModalKodeBagian()">
+    <div class="receipt-box" style="max-width: 380px; text-align: left;">
+      <span class="auth-eyebrow">VERIFIKASI DIVISI</span>
+      <h3 id="role-code-title" style="margin-top: 8px;">Masukkan Kode Bagian</h3>
+      <p id="role-code-desc" class="subtitle" style="font-size: 0.8rem; margin: 4px 0 14px;"></p>
+
+      <form onsubmit="submitKodeBagian(event)">
+        <div class="form-group">
+          <label for="input-role-code">Kode Khusus Bagian</label>
+          <input type="password" id="input-role-code" placeholder="Masukkan kode akses..." autocomplete="off" required />
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 14px;">
+          <button type="button" class="btn btn-outline" style="flex: 1;" onclick="tutupModalKodeBagian()">Batal</button>
+          <button type="submit" class="btn btn-success" style="flex: 1.4;">Masuk Bagian</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL INSPEKTOR TRANSAKSI PER TANGGAL (PERIODE AKUNTANSI) -->
 
   <!-- MODAL INSPEKTOR TRANSAKSI PER TANGGAL (PERIODE AKUNTANSI) -->
   <div id="modal-tanggal-trx" class="modal-overlay" style="display: none;" onclick="if (event.target === this) tutupModalTanggalTrx()">
