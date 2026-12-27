@@ -350,28 +350,28 @@ function gantiPeran(role) {
   const roleConfig = {
     owner: {
       cls: 'role-banner banner-owner',
-      title: '👑 Mode Pemilik (Executive Monitoring)',
+      title: 'Mode Pemilik (Executive Monitoring)',
       desc: 'Memantau seluruh aktivitas Kasir, Persediaan Gudang, HPP, dan Laporan Keuangan secara menyeluruh.',
       tag: 'Monitoring Penuh',
       tagCls: 'badge badge-blue'
     },
     akuntansi: {
       cls: 'role-banner banner-akuntansi',
-      title: '📒 Mode Bagian Akuntansi (Pembukuan & Pelaporan)',
+      title: 'Mode Bagian Akuntansi (Pembukuan & Pelaporan)',
       desc: 'Fokus pencatatan beban operasional, verifikasi Jurnal Umum, Buku Besar, Laba Rugi, dan Neraca.',
       tag: 'Staf Akuntansi',
       tagCls: 'badge badge-green'
     },
     kasir: {
       cls: 'role-banner banner-operasional',
-      title: '🛒 Mode Staf Kasir (Point of Sale)',
+      title: 'Mode Staf Kasir (Point of Sale)',
       desc: 'Melayani transaksi penjualan pelanggan dan pencetakan struk pembayaran.',
       tag: 'Front-Office POS',
       tagCls: 'badge badge-warning'
     },
     dapur: {
       cls: 'role-banner banner-operasional',
-      title: '📦 Mode Persediaan (Gudang & Produksi)',
+      title: 'Mode Persediaan (Gudang & Produksi)',
       desc: 'Mengelola pembelian bahan baku, stok dapur, komposisi resep, dan perhitungan HPP.',
       tag: 'Inventory & Costing',
       tagCls: 'badge badge-warning'
@@ -380,7 +380,7 @@ function gantiPeran(role) {
 
   if (banner && roleConfig) {
     banner.className = roleConfig.cls;
-    bTitle.textContent = roleConfig.title;
+    bTitle.innerHTML = `<span class="banner-role-ico is-${role}">${getRoleIconSvg(role, 'banner')}</span><span>${roleConfig.title}</span>`;
     bDesc.textContent = roleConfig.desc;
     bTag.textContent = roleConfig.tag;
     bTag.className = roleConfig.tagCls;
@@ -390,13 +390,13 @@ function gantiPeran(role) {
   if (quickActions) {
     if (role === 'akuntansi') {
       quickActions.innerHTML = `
-        <button class="btn btn-outline" onclick="switchTab('bukubesar', document.getElementById('nav-bukubesar'))">📚 Buka Buku Besar</button>
-        <button class="btn" onclick="switchTab('jurnal', document.getElementById('nav-jurnal'))">📒 Catat Beban & Jurnal</button>
+        <button class="btn btn-outline btn-sm btn-with-ico" onclick="switchTab('bukubesar', document.getElementById('nav-bukubesar'))">${getActionIconSvg('ledger')}<span>Buka Buku Besar</span></button>
+        <button class="btn btn-sm btn-with-ico" onclick="switchTab('jurnal', document.getElementById('nav-jurnal'))">${getActionIconSvg('journal')}<span>Catat Beban &amp; Jurnal</span></button>
       `;
     } else if (role === 'owner') {
       quickActions.innerHTML = `
-        <button class="btn btn-outline" onclick="switchTab('neraca', document.getElementById('nav-neraca'))">⚖️ Cek Neraca</button>
-        <button class="btn" onclick="switchTab('labarugi', document.getElementById('nav-labarugi'))">📈 Laporan Laba Rugi</button>
+        <button class="btn btn-outline btn-sm btn-with-ico btn-ico-gold" onclick="switchTab('neraca', document.getElementById('nav-neraca'))">${getActionIconSvg('scale')}<span>Cek Neraca</span></button>
+        <button class="btn btn-sm btn-with-ico btn-ico-amber" onclick="switchTab('labarugi', document.getElementById('nav-labarugi'))">${getActionIconSvg('chart')}<span>Laporan Laba Rugi</span></button>
       `;
     }
   }
@@ -409,7 +409,7 @@ function gantiPeran(role) {
   }
 
   if (typeof showNotif === 'function' && roleConfig) {
-    showNotif(`Beralih ke ${roleConfig.title.replace(/^[^\s]+\s/, '')}.`, 'success', 'Peran Aktif Diperbarui');
+    showNotif(`Beralih ke ${roleConfig.title}.`, 'success', 'Peran Aktif Diperbarui');
   }
 }
 
@@ -531,4 +531,99 @@ function resetData() {
       showNotif(`Data ${namaLabel} berhasil dikembalikan ke awal.`, 'success', 'Data Direset');
     }
   );
+}
+
+function getRoleIconSvg(role, idSuffix = 'main') {
+  if (role === 'akuntansi') {
+    return `<svg class="role-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      <line x1="9" y1="8" x2="16" y2="8"></line>
+      <line x1="9" y1="12" x2="14" y2="12"></line>
+    </svg>`;
+  }
+  if (role === 'dapur') {
+    return `<svg class="role-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+      <path d="m3.3 7 8.7 5 8.7-5"></path>
+      <path d="M12 22V12"></path>
+    </svg>`;
+  }
+  if (role === 'kasir') {
+    return `<svg class="role-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="9" cy="21" r="1.2"></circle>
+      <circle cx="20" cy="21" r="1.2"></circle>
+      <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+    </svg>`;
+  }
+  return `<svg class="role-svg crown-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="cg-${idSuffix}" x1="4" y1="7" x2="28" y2="26" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#fff8d6"></stop>
+        <stop offset="45%" stop-color="#ffd275"></stop>
+        <stop offset="100%" stop-color="#cf8618"></stop>
+      </linearGradient>
+    </defs>
+    <path class="crown-body" d="M5 21.5L3.8 11.2c-.1-.8.9-1.2 1.4-.6l5.4 5.5c.4.4 1.1.3 1.4-.2l3.3-6.7c.3-.7 1.3-.7 1.6 0l3.3 6.7c.3.5 1 .6 1.4.2l5.4-5.5c.5-.6 1.5-.2 1.4.6L27 21.5a2 2 0 0 1-2 1.8H7a2 2 0 0 1-2-1.8Z" fill="url(#cg-${idSuffix})" stroke="rgba(255,248,214,0.45)" stroke-width="0.65" stroke-linejoin="round"></path>
+    <rect x="6.5" y="23.9" width="19" height="3.1" rx="1.55" fill="url(#cg-${idSuffix})" stroke="rgba(255,248,214,0.35)" stroke-width="0.5"></rect>
+    <circle cx="16" cy="18.2" r="1.45" fill="#0c4d5f"></circle>
+    <circle cx="10.8" cy="19.3" r="0.95" fill="#fff8d6"></circle>
+    <circle cx="21.2" cy="19.3" r="0.95" fill="#fff8d6"></circle>
+    <circle cx="16" cy="7.3" r="1.35" fill="#fff8d6"></circle>
+    <path class="crown-spark spark-1" d="M26 4l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6.6-1.8Z" fill="#fff8d6"></path>
+    <path class="crown-spark spark-2" d="M6.2 6.4l.45 1.25 1.25.45-1.25.45-.45 1.25-.45-1.25-1.25-.45 1.25-.45.45-1.25Z" fill="#fff8d6"></path>
+  </svg>`;
+}
+
+function getActionIconSvg(name) {
+  const icons = {
+    print: `<svg class="act-ico ico-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 6 2 18 2 18 9"></polyline>
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+      <rect class="ico-paper" x="6" y="14" width="12" height="8" rx="1"></rect>
+    </svg>`,
+    download: `<svg class="act-ico ico-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+      <g class="ico-arrow">
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </g>
+    </svg>`,
+    scale: `<svg class="act-ico ico-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3v18"></path>
+      <path d="M8 21h8"></path>
+      <g class="ico-beam">
+        <path d="M5 7h14"></path>
+        <path d="m19 7-3 7h6l-3-7Z"></path>
+        <path d="m5 7-3 7h6L5 7Z"></path>
+      </g>
+    </svg>`,
+    chart: `<svg class="act-ico ico-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 3v18h18"></path>
+      <g class="ico-line">
+        <path d="m7 15 4-4 3 3 5-6"></path>
+        <polyline points="15 8 19 8 19 12"></polyline>
+      </g>
+    </svg>`,
+    journal: `<svg class="act-ico ico-journal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      <line x1="9" y1="8" x2="16" y2="8"></line>
+      <line x1="9" y1="12" x2="14" y2="12"></line>
+    </svg>`,
+    ledger: `<svg class="act-ico ico-ledger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"></path>
+      <path class="ico-layer" d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"></path>
+      <path class="ico-layer-b" d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"></path>
+    </svg>`,
+    card: `<svg class="act-ico ico-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2" y="5" width="20" height="14" rx="2.2"></rect>
+      <line x1="2" y1="10" x2="22" y2="10"></line>
+    </svg>`,
+    edit: `<svg class="act-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 20h9"></path>
+      <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+    </svg>`
+  };
+  return icons[name] || '';
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Warung Nusa Iruss — Enterprise POS & Cost Accounting</title>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=22" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -50,18 +50,12 @@
                   <path d="M29 14C29 12.3 30.3 11 32 11H33C34.7 11 36 12.3 36 14V33.5C36 35.4 34.4 37 32.5 37H29V14Z" />
                 </clipPath>
               </defs>
-              <!-- Bingkai heksagonal tipis -->
               <path d="M24 3.5L41.5 13.6V34.4L24 44.5L6.5 34.4V13.6L24 3.5Z" fill="url(#nbCoreGlow)" stroke="#7dd3fc" stroke-opacity="0.24" stroke-width="1" />
-              <!-- Pilar kiri & kanan -->
               <path d="M12 14.5C12 12.6 13.6 11 15.5 11H19V34C19 35.7 17.7 37 16 37H15C13.3 37 12 35.7 12 34V14.5Z" fill="url(#nbPillarL)" />
               <path d="M29 14C29 12.3 30.3 11 32 11H33C34.7 11 36 12.3 36 14V33.5C36 35.4 34.4 37 32.5 37H29V14Z" fill="url(#nbPillarR)" />
-              <!-- Bayangan lipatan terkunci di atas pilar -->
               <path d="M11.4 15.1L19.4 13.6L35 36.2L27 37.6Z" fill="#040d21" fill-opacity="0.58" clip-path="url(#nbPillarsClip)" />
-              <!-- Pita diagonal monogram N -->
               <path d="M12.4 13.3C12 12.1 12.9 11 14.2 11H18.2C19 11 19.8 11.4 20.2 12.1L35.6 34.7C36 35.9 35.1 37 33.8 37H29.8C29 37 28.2 36.6 27.8 35.9L12.4 13.3Z" fill="url(#nbRibbon)" />
-              <!-- Aksen kilau tajam di tepi atas pita -->
               <path d="M19.6 12.2L34.7 34.5" stroke="#ffffff" stroke-opacity="0.72" stroke-width="0.9" stroke-linecap="round" />
-              <!-- Bintang pertumbuhan di kanan atas -->
               <path d="M38.2 6C38.2 8.9 39.1 9.8 42 9.8C39.1 9.8 38.2 10.7 38.2 13.6C38.2 10.7 37.3 9.8 34.4 9.8C37.3 9.8 38.2 8.9 38.2 6Z" fill="url(#nbSpark)" />
             </svg>
           </div>
@@ -122,11 +116,10 @@
             4 Akses Divisi Lengkap
           </div>
         </div>
-      </div> <!-- TUTUP .login-brand-panel -->
+      </div>
 
       <!-- PANEL KANAN: FORM 3 TAHAP -->
       <div class="login-form-panel">
-        <!-- INDIKATOR LANGKAH -->
         <div class="auth-stepper" id="auth-stepper">
           <div class="stepper-item active" id="step-ind-1">
             <span class="stepper-num">1</span>
@@ -144,12 +137,12 @@
           </div>
         </div>
 
-        <!-- TAHAP 1: LOGIN / DAFTAR APLIKASI UMKM -->
+        <!-- TAHAP 1 -->
         <div id="auth-step-1" class="auth-step-panel active">
           <div class="login-form-header">
             <span class="auth-eyebrow">TAHAP 1 • AKUN APLIKASI</span>
             <h3>Masuk ke NusaBiz UMKM</h3>
-            <p>Masuk atau daftar untuk mengelola berbagai usahamu</p>
+            <p>Masuk atau daftar untuk mengelola berbagai usaha Anda</p>
           </div>
 
           <div class="auth-mode-tabs">
@@ -157,7 +150,6 @@
             <button type="button" id="tab-auth-register" class="auth-mode-tab" onclick="switchAuthTab('register')">Daftar Akun Baru</button>
           </div>
 
-          <!-- FORM MASUK -->
           <form id="form-app-login" onsubmit="prosesLoginApp(event)" autocomplete="off">
             <div class="form-group">
               <label for="login-username">Username Akun Aplikasi</label>
@@ -188,7 +180,6 @@
             </button>
           </form>
 
-          <!-- FORM DAFTAR AKUN BARU -->
           <form id="form-app-register" onsubmit="prosesDaftarApp(event)" autocomplete="off" style="display: none;">
             <div class="form-group">
               <label for="reg-nama">Nama Lengkap</label>
@@ -224,14 +215,14 @@
               <code>admin • admin123</code>
             </button>
           </div>
-        </div> <!-- TUTUP #auth-step-1 -->
+        </div>
 
-        <!-- TAHAP 2: PILIH & TAMBAH AKUN PERUSAHAAN -->
+        <!-- TAHAP 2 -->
         <div id="auth-step-2" class="auth-step-panel" style="display: none;">
           <div class="login-form-header">
             <span class="auth-eyebrow">TAHAP 2 • AKUN PERUSAHAAN</span>
             <h3>Pilih Perusahaan</h3>
-            <p id="step2-user-greeting">Halo! Pilih usaha yang mau dibuka atau tambahkan perusahaan baru</p>
+            <p id="step2-user-greeting">Halo! Pilih usaha yang akan dibuka atau tambahkan perusahaan baru</p>
           </div>
 
           <div id="company-list-container" class="company-list-scroll"></div>
@@ -269,13 +260,13 @@
           <div class="auth-step-footer">
             <button type="button" class="auth-back-link" onclick="kembaliKeLoginApp()">← Keluar Akun Aplikasi</button>
           </div>
-        </div> <!-- TUTUP #auth-step-2 -->
+        </div>
 
-        <!-- TAHAP 3: PEMILIHAN BAGIAN -->
+        <!-- TAHAP 3 -->
         <div id="auth-step-3" class="auth-step-panel" style="display: none;">
           <div class="login-form-header">
             <span class="auth-eyebrow">TAHAP 3 • PEMILIHAN BAGIAN</span>
-            <h3>Mau Masuk Sebagai Bagian Mana?</h3>
+            <h3>Masuk Sebagai Bagian Mana?</h3>
             <p>Akses menu otomatis menyesuaikan divisi yang dipilih</p>
           </div>
 
@@ -330,39 +321,50 @@
               <span>Transaksi penjualan POS &amp; cetak struk</span>
             </button>
           </div>
-        </div>  
-      </div> <!-- TUTUP .login-form-panel -->
-    </div> <!-- TUTUP .login-container -->
-  </div> <!-- TUTUP #login-screen -->
-
-  <!-- SIDEBAR NAVIGASI -->
-  <aside>
-    <div>
-      <div class="brand">
-        <div class="brand-logo">WN</div>
-        <div>
-          <h1 id="brand-title">Warung Nusa Iruss</h1>
-          <p>Enterprise POS & Accounting</p>
         </div>
       </div>
+    </div>
+  </div>
 
-      <!-- INFO PENGGUNA & USAHA AKTIF -->
-      <div class="role-box user-session-box">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div id="user-avatar-badge" class="user-avatar">👑</div>
-          <div style="min-width: 0; flex: 1;">
-            <div id="active-user-name" style="font-size: 0.86rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Pemilik Usaha</div>
-            <div id="active-user-role-label" style="font-size: 0.72rem; color: var(--primary); font-weight: 600;">Executive Monitoring</div>
-            <div id="active-company-label" style="font-size: 0.68rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;">Warung Nusa Iruss</div>
+  <!-- SIDEBAR MELAYANG GAYA MODERN (TEAL -> NAVY + NOTCH AKTIF + KALENDER MINI) -->
+  <aside>
+    <div class="sidebar-top">
+      <!-- PROFIL TENGAH DENGAN LINGKARAN AKSEN -->
+      <div class="sidebar-profile">
+        <div class="profile-ring">
+          <div class="brand-logo">WN</div>
+          <div id="user-avatar-badge" class="user-avatar-pin is-owner">
+            <svg class="role-svg crown-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="cg-pin-init" x1="4" y1="7" x2="28" y2="26" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fff8d6"></stop>
+                  <stop offset="45%" stop-color="#ffd275"></stop>
+                  <stop offset="100%" stop-color="#cf8618"></stop>
+                </linearGradient>
+              </defs>
+              <path class="crown-body" d="M5 21.5L3.8 11.2c-.1-.8.9-1.2 1.4-.6l5.4 5.5c.4.4 1.1.3 1.4-.2l3.3-6.7c.3-.7 1.3-.7 1.6 0l3.3 6.7c.3.5 1 .6 1.4.2l5.4-5.5c.5-.6 1.5-.2 1.4.6L27 21.5a2 2 0 0 1-2 1.8H7a2 2 0 0 1-2-1.8Z" fill="url(#cg-pin-init)" stroke="rgba(255,248,214,0.45)" stroke-width="0.65" stroke-linejoin="round"></path>
+              <rect x="6.5" y="23.9" width="19" height="3.1" rx="1.55" fill="url(#cg-pin-init)" stroke="rgba(255,248,214,0.35)" stroke-width="0.5"></rect>
+              <circle cx="16" cy="18.2" r="1.45" fill="#0c4d5f"></circle>
+              <circle cx="10.8" cy="19.3" r="0.95" fill="#fff8d6"></circle>
+              <circle cx="21.2" cy="19.3" r="0.95" fill="#fff8d6"></circle>
+              <circle cx="16" cy="7.3" r="1.35" fill="#fff8d6"></circle>
+              <path class="crown-spark spark-1" d="M26 4l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6.6-1.8Z" fill="#fff8d6"></path>
+              <path class="crown-spark spark-2" d="M6.2 6.4l.45 1.25 1.25.45-1.25.45-.45 1.25-.45-1.25-1.25-.45 1.25-.45.45-1.25Z" fill="#fff8d6"></path>
+            </svg>
           </div>
         </div>
+        <h1 id="brand-title" class="sidebar-brand-title">Warung Nusa Iruss</h1>
+        <div id="active-user-name" class="sidebar-user-name">Pemilik Usaha</div>
+        <div id="active-user-role-label" class="sidebar-user-role">Executive Monitoring</div>
+        <div id="active-company-label" class="sidebar-company-pill">Warung Nusa Iruss</div>
       </div>
 
+      <!-- NAVIGASI UTAMA -->
       <nav id="main-nav">
         <div class="nav-group-label" data-roles="owner,akuntansi">MENU UTAMA</div>
         <button id="nav-dashboard" data-roles="owner,akuntansi" class="active" onclick="switchTab('dashboard', this)">
           <span class="nav-ico">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
           </span>
           <span>Dashboard</span>
         </button>
@@ -386,7 +388,7 @@
           <span class="nav-ico">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="11" x2="10" y2="11"></line><line x1="14" y1="11" x2="16" y2="11"></line><line x1="8" y1="16" x2="10" y2="16"></line><line x1="14" y1="16" x2="16" y2="16"></line></svg>
           </span>
-          <span>Resep &amp; Kalkulator HPP</span>
+          <span>Resep &amp; HPP</span>
         </button>
 
         <div class="nav-group-label" data-roles="owner,akuntansi">AKUNTANSI</div>
@@ -406,13 +408,13 @@
           <span class="nav-ico">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
           </span>
-          <span>Laporan Laba Rugi</span>
+          <span>Laba Rugi</span>
         </button>
         <button id="nav-neraca" data-roles="owner,akuntansi" onclick="switchTab('neraca', this)">
           <span class="nav-ico">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"></path><path d="M5 7h14"></path><path d="m19 7-3 7h6l-3-7Z"></path><path d="m5 7-3 7h6L5 7Z"></path><path d="M8 21h8"></path></svg>
           </span>
-          <span>Laporan Neraca</span>
+          <span>Neraca</span>
         </button>
 
         <div class="nav-group-label" data-roles="owner,akuntansi,dapur">PENGATURAN</div>
@@ -425,25 +427,74 @@
       </nav>
     </div>
 
-    <div class="sidebar-footer">
-      <div class="sidebar-switch-grid">
-        <button type="button" class="btn-sidebar-switch" onclick="bukaGantiPerusahaan()">🏢 Usaha</button>
-        <button type="button" class="btn-sidebar-switch" onclick="bukaGantiBagian()">🔄 Bagian</button>
+    <!-- KALENDER MINI & AKSI AKUN DI BAGIAN BAWAH SIDEBAR -->
+    <div class="sidebar-bottom">
+      <div id="sidebar-calendar" class="sidebar-calendar"></div>
+
+      <div class="sidebar-footer-actions">
+        <button type="button" class="sf-btn sf-btn-usaha" onclick="bukaGantiPerusahaan()">
+          <svg class="sf-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
+            <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
+            <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
+            <path d="M10 6h4"/>
+            <path d="M10 10h4"/>
+            <path d="M10 14h4"/>
+            <path d="M10 18h4"/>
+          </svg>
+          <span>Usaha</span>
+        </button>
+
+        <button type="button" class="sf-btn sf-btn-bagian" onclick="bukaGantiBagian()">
+          <svg class="sf-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+            <path d="M8 16H3v5"/>
+          </svg>
+          <span>Bagian</span>
+        </button>
+
+        <button type="button" class="sf-btn sf-btn-logout" onclick="prosesLogout()">
+          <svg class="sf-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Keluar Akun</span>
+        </button>
       </div>
-      <button type="button" class="btn-logout" onclick="prosesLogout()">
-        <span>🚪</span>
-        <span>Keluar Akun</span>
-      </button>
     </div>
   </aside>
 
   <!-- KONTEN UTAMA -->
   <main>
 
-    <!-- BANNER STATUS PERAN PENGGUNA -->
+    <!-- BANNER STATUS PERAN (RINGKAS) -->
     <div id="role-banner" class="role-banner banner-owner">
       <div class="role-banner-text">
-        <strong id="role-banner-title">👑 Mode Pemilik (Executive Monitoring)</strong>
+        <strong id="role-banner-title" class="role-banner-title">
+          <span class="banner-role-ico is-owner">
+            <svg class="role-svg crown-svg" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="cg-banner-init" x1="4" y1="7" x2="28" y2="26" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fff8d6"></stop>
+                  <stop offset="45%" stop-color="#ffd275"></stop>
+                  <stop offset="100%" stop-color="#cf8618"></stop>
+                </linearGradient>
+              </defs>
+              <path class="crown-body" d="M5 21.5L3.8 11.2c-.1-.8.9-1.2 1.4-.6l5.4 5.5c.4.4 1.1.3 1.4-.2l3.3-6.7c.3-.7 1.3-.7 1.6 0l3.3 6.7c.3.5 1 .6 1.4.2l5.4-5.5c.5-.6 1.5-.2 1.4.6L27 21.5a2 2 0 0 1-2 1.8H7a2 2 0 0 1-2-1.8Z" fill="url(#cg-banner-init)" stroke="rgba(255,248,214,0.45)" stroke-width="0.65" stroke-linejoin="round"></path>
+              <rect x="6.5" y="23.9" width="19" height="3.1" rx="1.55" fill="url(#cg-banner-init)" stroke="rgba(255,248,214,0.35)" stroke-width="0.5"></rect>
+              <circle cx="16" cy="18.2" r="1.45" fill="#0c4d5f"></circle>
+              <circle cx="10.8" cy="19.3" r="0.95" fill="#fff8d6"></circle>
+              <circle cx="21.2" cy="19.3" r="0.95" fill="#fff8d6"></circle>
+              <circle cx="16" cy="7.3" r="1.35" fill="#fff8d6"></circle>
+              <path class="crown-spark spark-1" d="M26 4l.6 1.8 1.8.6-1.8.6-.6 1.8-.6-1.8-1.8-.6 1.8-.6.6-1.8Z" fill="#fff8d6"></path>
+              <path class="crown-spark spark-2" d="M6.2 6.4l.45 1.25 1.25.45-1.25.45-.45 1.25-.45-1.25-1.25-.45 1.25-.45.45-1.25Z" fill="#fff8d6"></path>
+            </svg>
+          </span>
+          <span>Mode Pemilik (Executive Monitoring)</span>
+        </strong>
         <span id="role-banner-desc">Memantau seluruh aktivitas Kasir, Persediaan Gudang, HPP, dan Laporan Keuangan secara menyeluruh.</span>
       </div>
       <span id="role-banner-tag" class="badge badge-blue">Monitoring Penuh</span>
@@ -451,59 +502,116 @@
 
     <!-- 1. DASHBOARD EKSEKUTIF -->
     <section id="dashboard" class="section active">
-      <div class="dash-header">
+      <div class="dash-header dash-header-minimal">
         <div>
-          <div class="live-badge">● Sistem Akuntansi Real-Time</div>
           <h2>Ringkasan Keuangan <span class="nama-usaha-display">Warung Nusa Iruss</span></h2>
-          <p class="subtitle" id="current-date">Monitoring Keuangan & Akuntansi Biaya</p>
+          <p class="subtitle" id="current-date">Monitoring Keuangan &amp; Akuntansi Biaya</p>
         </div>
         <div class="quick-actions" id="dash-quick-actions">
-          <button class="btn btn-outline" onclick="switchTab('neraca', document.getElementById('nav-neraca'))">⚖️ Cek Neraca</button>
-          <button class="btn" onclick="switchTab('labarugi', document.getElementById('nav-labarugi'))">📈 Laporan Laba Rugi</button>
+          <button class="btn btn-outline btn-sm btn-with-ico btn-ico-gold" onclick="switchTab('neraca', document.getElementById('nav-neraca'))">
+            <svg class="act-ico ico-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"></path><path d="M8 21h8"></path><g class="ico-beam"><path d="M5 7h14"></path><path d="m19 7-3 7h6l-3-7Z"></path><path d="m5 7-3 7h6L5 7Z"></path></g></svg>
+            <span>Cek Neraca</span>
+          </button>
+          <button class="btn btn-sm btn-with-ico btn-ico-amber" onclick="switchTab('labarugi', document.getElementById('nav-labarugi'))">
+            <svg class="act-ico ico-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><g class="ico-line"><path d="m7 15 4-4 3 3 5-6"></path><polyline points="15 8 19 8 19 12"></polyline></g></svg>
+            <span>Laporan Laba Rugi</span>
+          </button>
         </div>
       </div>
 
-      <div class="grid-4">
-        <div class="card kpi-card">
+      <!-- 4 KARTU KPI WARNA SOLID (TEAL / AMBER / TEAL / NAVY) -->
+      <div class="grid-4 kpi-solid-grid">
+        <div class="card kpi-card kpi-teal" onclick="switchTab('bukubesar', document.getElementById('nav-bukubesar'))">
           <div class="kpi-top">
-            <span class="stat-label">Saldo Kas Tunai</span>
-            <span class="kpi-icon">💰</span>
+            <div class="kpi-head-stack">
+              <span class="stat-label">Saldo Kas Tunai</span>
+              <div class="stat-value" id="dash-kas">Rp&nbsp;0</div>
+            </div>
+            <span class="kpi-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"></path></svg>
+            </span>
           </div>
-          <div class="stat-value text-primary" id="dash-kas">Rp&nbsp;0</div>
-          <div class="kpi-footer">Akun 101 • Siap operasional</div>
+          <div class="kpi-footer">
+            <span>Akun 101 • Siap operasional</span>
+            <span class="kpi-arrow">→</span>
+          </div>
         </div>
-        <div class="card kpi-card">
+
+        <div class="card kpi-card kpi-amber" onclick="switchTab('persediaan', document.getElementById('nav-persediaan'))">
           <div class="kpi-top">
-            <span class="stat-label">Nilai Persediaan Bahan</span>
-            <span class="kpi-icon">📦</span>
+            <div class="kpi-head-stack">
+              <span class="stat-label">Nilai Persediaan</span>
+              <div class="stat-value" id="dash-persediaan">Rp&nbsp;0</div>
+            </div>
+            <span class="kpi-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>
+            </span>
           </div>
-          <div class="stat-value text-warning" id="dash-persediaan">Rp&nbsp;0</div>
-          <div class="kpi-footer" id="dash-item-count">0 jenis bahan baku</div>
+          <div class="kpi-footer">
+            <span id="dash-item-count">0 jenis bahan baku</span>
+            <span class="kpi-arrow">→</span>
+          </div>
         </div>
-        <div class="card kpi-card">
+
+        <div class="card kpi-card kpi-teal-deep" onclick="switchTab('jurnal', document.getElementById('nav-jurnal'))">
           <div class="kpi-top">
-            <span class="stat-label">Total Omzet Penjualan</span>
-            <span class="kpi-icon">💳</span>
+            <div class="kpi-head-stack">
+              <span class="stat-label">Total Omzet</span>
+              <div class="stat-value" id="dash-omzet">Rp&nbsp;0</div>
+            </div>
+            <span class="kpi-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            </span>
           </div>
-          <div class="stat-value text-success" id="dash-omzet">Rp&nbsp;0</div>
-          <div class="kpi-footer" id="dash-trx-count">0 transaksi selesai</div>
+          <div class="kpi-footer">
+            <span id="dash-trx-count">0 transaksi selesai</span>
+            <span class="kpi-arrow">→</span>
+          </div>
         </div>
-        <div class="card kpi-card">
+
+        <div class="card kpi-card kpi-navy" onclick="switchTab('labarugi', document.getElementById('nav-labarugi'))">
           <div class="kpi-top">
-            <span class="stat-label">Laba Kotor (Gross Profit)</span>
-            <span class="kpi-icon">📈</span>
+            <div class="kpi-head-stack">
+              <span class="stat-label">Laba Kotor</span>
+              <div class="stat-value" id="dash-laba">Rp&nbsp;0</div>
+            </div>
+            <span class="kpi-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+            </span>
           </div>
-          <div class="stat-value" id="dash-laba">Rp&nbsp;0</div>
-          <div class="kpi-footer">Margin Laba: <strong id="dash-margin" class="text-success">0%</strong></div>
+          <div class="kpi-footer">
+            <span>Margin: <strong id="dash-margin">0%</strong></span>
+            <span class="kpi-arrow">→</span>
+          </div>
         </div>
       </div>
 
+      <!-- BARIS TENGAH: RIWAYAT TRANSAKSI (OBSERVATIONS STYLE) + STATUS STOK (HORIZONTAL BAR) -->
       <div class="dash-middle-grid">
-        <div class="card">
+        <div class="card obs-card">
+          <div class="card-header-flex">
+            <h3>Transaksi Terbaru</h3>
+            <button type="button" class="link-teal-btn" onclick="switchTab('jurnal', document.getElementById('nav-jurnal'))">Lihat Semua</button>
+          </div>
+          <div id="dash-observations-list" class="obs-list"></div>
+        </div>
+
+        <div class="card stats-card">
+          <div class="card-header-flex">
+            <h3>Status Stok &amp; Efisiensi</h3>
+            <span class="badge badge-green">Live Audit</span>
+          </div>
+          <div class="insight-list" id="dash-insights"></div>
+        </div>
+      </div>
+
+      <!-- BARIS BAWAH: GRAFIK GARIS LENGKUNG + DAFTAR MENU CEPAT -->
+      <div class="dash-bottom-grid">
+        <div class="card graph-card">
           <div class="card-header-flex">
             <div>
-              <h3>Analisis Pendapatan vs Beban Pokok (HPP)</h3>
-              <p class="subtitle" style="font-size: 0.8rem;">Perbandingan omzet, HPP, dan laba kotor per transaksi</p>
+              <h3>Grafik Omzet vs HPP</h3>
+              <p class="subtitle" style="font-size: 0.78rem;">Tren pendapatan, beban pokok, dan laba kotor per transaksi</p>
             </div>
             <span class="badge badge-blue">Per Transaksi</span>
           </div>
@@ -512,33 +620,26 @@
           </div>
         </div>
 
-        <div class="card">
+        <div class="card quicklist-card">
           <div class="card-header-flex">
-            <div>
-              <h3>Status Stok & Efisiensi</h3>
-              <p class="subtitle" style="font-size: 0.8rem;">Indikator kesehatan biaya produksi</p>
-            </div>
-            <span class="badge badge-green">Live Audit</span>
+            <h3>Daftar Menu &amp; Akses</h3>
           </div>
-          <div class="insight-list" id="dash-insights"></div>
+          <div id="dash-quick-list" class="quicklist-stack"></div>
         </div>
       </div>
 
-      <!-- RIWAYAT TRANSAKSI PENJUALAN TERAKHIR -->
-      <div class="card" style="margin-top: 22px;">
-        <div class="card-header-flex">
-          <div>
-            <h3>Riwayat Transaksi Penjualan Terakhir</h3>
-            <p class="subtitle" style="font-size: 0.8rem;">Daftar penjualan POS terbaru beserta margin laba kotor per transaksi</p>
-          </div>
-          <button class="btn btn-outline btn-sm" onclick="switchTab('jurnal', document.getElementById('nav-jurnal'))">Lihat Semua di Jurnal →</button>
-        </div>
-        <div class="table-scroll">
+      <!-- TABEL DETAIL TRANSAKSI (BISA DIBUKA SAAT DIBUTUHKAN) -->
+      <details class="card dash-table-details">
+        <summary class="dash-table-summary">
+          <span>Tabel Rincian Transaksi Penjualan Terakhir</span>
+          <span class="badge badge-blue">Buka Tabel</span>
+        </summary>
+        <div class="table-scroll" style="margin-top: 12px;">
           <table>
             <thead>
               <tr>
                 <th>No. Bukti</th>
-                <th>Tanggal & Waktu</th>
+                <th>Tanggal &amp; Waktu</th>
                 <th>Item Terjual</th>
                 <th class="text-right">Omzet (Rp)</th>
                 <th class="text-right">HPP (Rp)</th>
@@ -548,7 +649,7 @@
             <tbody id="tabel-dash-transaksi"></tbody>
           </table>
         </div>
-      </div>
+      </details>
     </section>
 
     <!-- 2. KASIR PENJUALAN (POS) -->
@@ -595,7 +696,10 @@
               <span id="pos-kembalian" class="text-primary">Rp&nbsp;0</span>
             </div>
 
-            <button class="btn btn-success btn-full" onclick="prosesBayar()">💳 Proses Pembayaran & Cetak Struk</button>
+            <button class="btn btn-success btn-full btn-with-ico" onclick="prosesBayar()">
+              <svg class="act-ico ico-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+              <span>Proses Pembayaran &amp; Cetak Struk</span>
+            </button>
           </div>
         </div>
       </div>
@@ -632,7 +736,7 @@
               <div style="font-size: 0.82rem; color: var(--text-secondary);">Harga Pokok per Satuan:</div>
               <strong id="preview-harga-bahan" class="text-primary" style="font-size: 1rem;">Rp&nbsp;0 / gram</strong>
             </div>
-            <button type="submit" class="btn btn-full">Simpan Pembelian & Potong Kas</button>
+            <button type="submit" class="btn btn-full">Simpan Pembelian &amp; Potong Kas</button>
           </form>
         </div>
 
@@ -658,7 +762,7 @@
 
     <!-- 4. RESEP & KALKULATOR HPP -->
     <section id="resep" class="section">
-      <h2>Resep & Kalkulator Harga Pokok Produksi (HPP)</h2>
+      <h2>Resep &amp; Kalkulator Harga Pokok Produksi (HPP)</h2>
       <p class="subtitle">Susun komposisi bahan baku (BBB), tenaga kerja (BTKL), dan overhead (BOP) untuk menetapkan harga jual.</p>
 
       <div class="grid-2">
@@ -692,7 +796,7 @@
               <input type="number" id="menu-btkl" value="2000" min="0" oninput="renderResepSementara()" />
             </div>
             <div style="flex: 1;">
-              <label for="menu-bop">Biaya Kemasan & Gas / Porsi (BOP)</label>
+              <label for="menu-bop">Biaya Kemasan &amp; Gas / Porsi (BOP)</label>
               <input type="number" id="menu-bop" value="1500" min="0" oninput="renderResepSementara()" />
             </div>
           </div>
@@ -739,11 +843,11 @@
             <div id="preview-profit-menu" style="font-size: 0.82rem; font-weight: 600; margin-top: 6px; color: var(--text-muted);">Estimasi Laba Kotor: Rp&nbsp;0 (Margin 0%)</div>
           </div>
 
-          <button type="button" id="btn-simpan-menu" class="btn btn-success btn-full" onclick="simpanMenuBaru()">Simpan Menu & HPP</button>
+          <button type="button" id="btn-simpan-menu" class="btn btn-success btn-full" onclick="simpanMenuBaru()">Simpan Menu &amp; HPP</button>
         </div>
 
         <div class="card">
-          <h3>2. Daftar Struktur HPP & Harga Jual Menu</h3><br>
+          <h3>2. Daftar Struktur HPP &amp; Harga Jual Menu</h3><br>
           <div class="table-scroll">
             <table>
               <thead>
@@ -765,15 +869,25 @@
     <!-- 5. JURNAL UMUM -->
     <section id="jurnal" class="section">
       <div class="dash-header">
+        
         <div>
-          <h2>Jurnal Umum & Pencatatan Beban</h2>
+          <h2>Jurnal Umum &amp; Pencatatan Beban</h2>
           <p class="subtitle">Pencatatan double-entry otomatis berstandar akuntansi dan input pengeluaran beban operasional.</p>
         </div>
         <div class="quick-actions">
-          <button class="btn btn-outline" onclick="exportJurnalCSV()">📥 Unduh Excel (CSV)</button>
-          <button class="btn" onclick="window.print()">🖨️ Cetak Laporan</button>
+          <button class="btn btn-outline btn-with-ico btn-ico-amber" onclick="exportJurnalCSV()">
+            <svg class="act-ico ico-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><g class="ico-arrow"><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></g></svg>
+            <span>Unduh Excel (CSV)</span>
+          </button>
+          <button class="btn btn-with-ico btn-print-prem" onclick="window.print()">
+            <svg class="act-ico ico-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect class="ico-paper" x="6" y="14" width="12" height="8" rx="1"></rect></svg>
+            <span>Cetak Laporan</span>
+          </button>
         </div>
       </div>
+
+      <!-- Di dalam #jurnal, setelah .dash-header -->
+      <div id="periode-filter-bar-jurnal" class="periode-filter-bar" style="display: none;"></div>
 
       <div class="grid-2 grid-jurnal">
         <div class="card">
@@ -806,8 +920,8 @@
               <thead>
                 <tr>
                   <th>No. Bukti</th>
-                  <th>Tanggal & Waktu</th>
-                  <th>Kode & Nama Akun / Keterangan</th>
+                  <th>Tanggal &amp; Waktu</th>
+                  <th>Kode &amp; Nama Akun / Keterangan</th>
                   <th class="text-right">Debit (Rp)</th>
                   <th class="text-right">Kredit (Rp)</th>
                 </tr>
@@ -819,23 +933,26 @@
       </div>
     </section>
 
-    <!-- 6. BUKU BESAR (MODERN MULTI-ACCOUNT LEDGER) -->
+    <!-- 6. BUKU BESAR -->
     <section id="bukubesar" class="section">
       <div class="dash-header">
         <div>
           <h2>Buku Besar (General Ledger)</h2>
-          <p class="subtitle">Kartu mutasi rinci per kode akun dengan saldo berjalan (running balance) berstandar akuntansi.</p>
+          <p class="subtitle">Kartu mutasi rinci per kode akun dengan saldo berjalan berstandar akuntansi.</p>
         </div>
         <div class="quick-actions" style="flex-wrap: nowrap;">
           <select id="filter-akun-bb" onchange="renderBukuBesar()" style="min-width: 240px; background: #ffffff;"></select>
-          <button class="btn" style="white-space: nowrap;" onclick="window.print()">🖨️ Cetak Buku Besar</button>
+          <button class="btn btn-with-ico btn-print-prem" style="white-space: nowrap;" onclick="window.print()">
+            <svg class="act-ico ico-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect class="ico-paper" x="6" y="14" width="12" height="8" rx="1"></rect></svg>
+            <span>Cetak Buku Besar</span>
+          </button>
         </div>
       </div>
 
-      <!-- RINGKASAN SALDO 4 AKUN UTAMA -->
-      <div class="grid-4" id="ledger-summary-cards"></div>
+      <!-- Di dalam #bukubesar, sebelum #ledger-accounts-container -->
+      <div id="periode-filter-bar-bb" class="periode-filter-bar" style="display: none;"></div>
 
-      <!-- DAFTAR KARTU BUKU BESAR PER AKUN -->
+      <div class="grid-4" id="ledger-summary-cards"></div>
       <div id="ledger-accounts-container" class="ledger-cards-stack"></div>
     </section>
 
@@ -844,10 +961,13 @@
       <div class="dash-header">
         <div>
           <h2>Laporan Laba Rugi (Income Statement)</h2>
-          <p class="subtitle">Format bertahap (Multi-Step) berstandar SAK EMKM: memisahkan Laba Kotor (HPP) dan Beban Operasional.</p>
+          <p class="subtitle">Format bertahap berstandar SAK EMKM: memisahkan Laba Kotor (HPP) dan Beban Operasional.</p>
         </div>
         <div class="quick-actions">
-          <button class="btn" onclick="window.print()">🖨️ Cetak Laba Rugi</button>
+          <button class="btn btn-with-ico btn-print-prem" onclick="window.print()">
+            <svg class="act-ico ico-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect class="ico-paper" x="6" y="14" width="12" height="8" rx="1"></rect></svg>
+            <span>Cetak Laba Rugi</span>
+          </button>
         </div>
       </div>
 
@@ -878,14 +998,20 @@
           <p class="subtitle">Persamaan Dasar Akuntansi: Aset = Liabilitas + Ekuitas.</p>
         </div>
         <div class="quick-actions">
-          <button class="btn" onclick="window.print()">🖨️ Cetak Neraca</button>
+          <button class="btn btn-with-ico btn-print-prem" onclick="window.print()">
+            <svg class="act-ico ico-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect class="ico-paper" x="6" y="14" width="12" height="8" rx="1"></rect></svg>
+            <span>Cetak Neraca</span>
+          </button>
         </div>
       </div>
 
       <div class="card">
         <div class="card-header-flex">
           <h3>Neraca Saldo Akhir (<span class="nama-usaha-display">Warung Nusa Iruss</span>)</h3>
-          <span id="status-balance" class="badge badge-green">✔ SEIMBANG (BALANCED)</span>
+          <span id="status-balance" class="badge badge-green badge-with-ico">
+            <svg class="act-ico act-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <span>SEIMBANG (BALANCED)</span>
+          </span>
         </div>
         <div class="grid-2">
           <div style="background: var(--bg-subtle); padding: 18px; border-radius: 14px; border: 1px solid var(--border);">
@@ -893,23 +1019,25 @@
             <table id="tabel-neraca-aset"></table>
           </div>
           <div style="background: var(--bg-subtle); padding: 18px; border-radius: 14px; border: 1px solid var(--border);">
-            <h4 style="margin-bottom: 12px; color: var(--primary);">LIABILITAS & EKUITAS (PASIVA)</h4>
+            <h4 style="margin-bottom: 12px; color: var(--primary);">LIABILITAS &amp; EKUITAS (PASIVA)</h4>
             <table id="tabel-neraca-pasiva"></table>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 9. PENGATURAN SISTEM (DIPISAH SESUAI PERAN) -->
+    <!-- 9. PENGATURAN SISTEM -->
     <section id="pengaturan" class="section">
-      <h2>Pengaturan Sistem & Master Data</h2>
+      <h2>Pengaturan Sistem &amp; Master Data</h2>
       <p class="subtitle">Hak akses pengaturan disesuaikan dengan peran aktif: Gudang (Satuan), Akuntansi (Akun Jurnal), dan Pemilik (Profil Perusahaan).</p>
 
-      <!-- KHUSUS STAF GUDANG & PRODUKSI (PERSEDIAAN) -->
       <div id="set-card-gudang" class="card" style="margin-bottom: 20px; display: none;">
         <div class="card-header-flex">
-          <h3>📏 Daftar Satuan Pemakaian Bahan (Bagian Persediaan)</h3>
-          <span class="badge badge-warning">Akses Gudang & Produksi</span>
+          <h3 style="display: inline-flex; align-items: center; gap: 8px;">
+            <svg class="act-ico" style="color: var(--accent-amber-dark);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"></path><path d="m14.5 12.5 2-2"></path><path d="m11.5 9.5 2-2"></path><path d="m8.5 6.5 2-2"></path><path d="m17.5 15.5 2-2"></path></svg>
+            <span>Daftar Satuan Pemakaian Bahan (Bagian Persediaan)</span>
+          </h3>
+          <span class="badge badge-warning">Akses Gudang &amp; Produksi</span>
         </div>
         <p style="font-size: 0.83rem; color: var(--text-secondary); margin: 6px 0 14px;">
           Satuan di bawah ini otomatis muncul sebagai pilihan saat membeli atau mengedit bahan baku.
@@ -922,10 +1050,12 @@
         <div id="daftar-badge-satuan" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--bg-subtle); border-radius: 10px; border: 1px solid var(--border);"></div>
       </div>
 
-      <!-- KHUSUS BAGIAN AKUNTANSI (MASTER AKUN JURNAL) -->
       <div id="set-card-akuntansi" class="card" style="margin-bottom: 20px; display: none;">
         <div class="card-header-flex">
-          <h3>📒 Master Akun Beban & Jurnal (Bagian Akuntansi)</h3>
+          <h3 style="display: inline-flex; align-items: center; gap: 8px;">
+            <svg class="act-ico ico-journal" style="color: var(--success);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path><line x1="9" y1="8" x2="16" y2="8"></line><line x1="9" y1="12" x2="14" y2="12"></line></svg>
+            <span>Master Akun Beban &amp; Jurnal (Bagian Akuntansi)</span>
+          </h3>
           <span class="badge badge-green">Akses Bagian Akuntansi</span>
         </div>
         <p style="font-size: 0.83rem; color: var(--text-secondary); margin: 6px 0 14px;">
@@ -939,10 +1069,7 @@
         <div id="daftar-badge-akun" style="display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--bg-subtle); border-radius: 10px; border: 1px solid var(--border);"></div>
       </div>
 
-
-      <!-- KHUSUS PEMILIK (DATA PERUSAHAAN & BACKUP) -->
       <div id="set-card-owner">
-        <!-- KARTU TAMPILAN PREMIUM (MODE LIHAT) -->
         <div id="profil-view-card" class="card profil-premium-card">
           <div class="profil-hero">
             <div class="profil-logo-lg" id="profil-logo-preview">WN</div>
@@ -955,8 +1082,9 @@
               <h3 id="view-nama-usaha">Warung Nusa Iruss</h3>
               <p id="view-alamat-usaha">Jl. Brigjen H. Hasan Basri, Banjarmasin</p>
             </div>
-            <button type="button" class="btn profil-edit-btn" onclick="bukaEditProfilUsaha()">
-              ✏️ Edit Profil
+            <button type="button" class="btn profil-edit-btn btn-with-ico" onclick="bukaEditProfilUsaha()">
+              <svg class="act-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+              <span>Edit Profil</span>
             </button>
           </div>
 
@@ -1010,10 +1138,12 @@
           </div>
         </div>
 
-        <!-- FORM EDIT PROFIL (TERSEMBUNYI SAMPAI KLIK EDIT) -->
         <div id="profil-edit-card" class="card card-narrow" style="display: none;">
           <div class="card-header-flex">
-            <h3>✏️ Edit Profil Perusahaan &amp; Standar HPP</h3>
+            <h3 style="display: inline-flex; align-items: center; gap: 8px;">
+              <svg class="act-ico" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+              <span>Edit Profil Perusahaan &amp; Standar HPP</span>
+            </h3>
             <button type="button" class="btn btn-outline btn-sm" onclick="tutupEditProfilUsaha()">Batal</button>
           </div><br>
           <form onsubmit="simpanPengaturanUsaha(event)">
@@ -1116,7 +1246,10 @@
       <hr class="receipt-divider" />
       <p id="struk-catatan" style="text-align: center; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 14px;"></p>
       <div style="display: flex; gap: 8px;">
-        <button type="button" class="btn btn-outline" style="flex: 1;" onclick="window.print()">🖨️ Cetak</button>
+        <button type="button" class="btn btn-outline btn-with-ico" style="flex: 1;" onclick="window.print()">
+          <svg class="act-ico ico-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect class="ico-paper" x="6" y="14" width="12" height="8" rx="1"></rect></svg>
+          <span>Cetak</span>
+        </button>
         <button type="button" class="btn" style="flex: 1;" onclick="tutupModalStruk()">Selesai</button>
       </div>
     </div>
@@ -1125,7 +1258,10 @@
   <!-- MODAL EDIT BAHAN BAKU -->
   <div id="modal-edit-bahan" class="modal-overlay" style="display: none;">
     <div class="receipt-box" style="max-width: 420px;">
-      <h3>✏️ Edit Data Bahan Baku</h3>
+      <h3 style="display: inline-flex; align-items: center; gap: 8px;">
+        <svg class="act-ico" style="color: var(--primary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+        <span>Edit Data Bahan Baku</span>
+      </h3>
       <p class="subtitle" style="font-size: 0.8rem; margin-bottom: 14px;">Perubahan harga satuan otomatis memperbarui HPP menu terkait.</p>
       <form onsubmit="simpanEditBahan(event)">
         <input type="hidden" id="edit-bahan-id" />
@@ -1158,12 +1294,34 @@
   <!-- MODAL KONFIRMASI -->
   <div id="modal-confirm" class="modal-overlay" style="display: none;">
     <div class="confirm-box">
-      <div class="confirm-icon">⚠️</div>
+      <div class="confirm-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </div>
       <h3 id="confirm-title">Konfirmasi Tindakan</h3>
       <p id="confirm-message">Apakah Anda yakin ingin melanjutkan?</p>
       <div class="confirm-actions">
         <button type="button" id="btn-confirm-cancel" class="btn btn-outline">Batal</button>
         <button type="button" id="btn-confirm-ok" class="btn btn-danger">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INSPEKTOR TRANSAKSI PER TANGGAL (PERIODE AKUNTANSI) -->
+  <div id="modal-tanggal-trx" class="modal-overlay" style="display: none;" onclick="if (event.target === this) tutupModalTanggalTrx()">
+    <div class="receipt-box cal-inspector-box">
+      <div class="cal-inspector-head">
+        <div>
+          <span class="cal-inspector-eyebrow">PERIODE AKUNTANSI</span>
+          <h3 id="cal-inspector-title">Transaksi Tanggal</h3>
+          <p id="cal-inspector-summary" class="subtitle" style="font-size: 0.78rem; margin-top: 2px;"></p>
+        </div>
+        <button type="button" class="cal-inspector-close" onclick="tutupModalTanggalTrx()" title="Tutup">✕</button>
+      </div>
+      <hr class="receipt-divider" />
+      <div id="cal-inspector-body" class="cal-inspector-body"></div>
+      <div class="cal-inspector-actions">
+        <button type="button" class="btn btn-outline btn-sm" onclick="terapkanFilterKalender('day')">Filter Modul ke Tanggal Ini</button>
+        <button type="button" class="btn btn-sm" onclick="tutupModalTanggalTrx()">Tutup</button>
       </div>
     </div>
   </div>

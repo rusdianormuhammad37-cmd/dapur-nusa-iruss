@@ -392,7 +392,12 @@ function terapkanSesiLengkap(session) {
   const roleLabelEl = document.getElementById('active-user-role-label');
   const companyLabelEl = document.getElementById('active-company-label');
 
-  if (avatarEl) avatarEl.textContent = bagian.avatar;
+  if (avatarEl) {
+    avatarEl.className = `user-avatar-pin is-${bagian.role}`;
+    avatarEl.innerHTML = typeof getRoleIconSvg === 'function'
+      ? getRoleIconSvg(bagian.role, 'pin')
+      : bagian.avatar;
+  }
   if (nameEl) nameEl.textContent = bagian.nama;
   if (roleLabelEl) roleLabelEl.textContent = bagian.roleLabel;
   if (companyLabelEl) companyLabelEl.textContent = db.settings?.namaUsaha || co.namaUsaha;
