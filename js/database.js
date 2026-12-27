@@ -15,6 +15,14 @@ const defaultSatuan = [
   { kode: 'kaleng', label: 'kaleng / botol' }
 ];
 
+const defaultRoleCodesBase = {
+  owner: '0000',
+  akuntansi: '1111',
+  operasional: '4444',
+  dapur: '2222',
+  kasir: '3333'
+};
+
 const defaultSettings = {
   namaUsaha: 'Warung Nusa Iruss',
   jenisUsaha: 'Kuliner & F&B',
@@ -29,12 +37,7 @@ const defaultSettings = {
   targetFoodCost: 35,
   defaultBtkl: 2000,
   defaultBop: 1500,
-  roleCodes: {
-    owner: '0000',
-    akuntansi: '1111',
-    dapur: '2222',
-    kasir: '3333'
-  }
+  roleCodes: { ...defaultRoleCodesBase }
 };
 
 const defaultAkunBeban = [
@@ -47,7 +50,10 @@ const defaultAkunBeban = [
 const defaultData = {
   kas: 5000000,
   satuanList: JSON.parse(JSON.stringify(defaultSatuan)),
-  settings: { ...defaultSettings },
+  settings: {
+    ...defaultSettings,
+    roleCodes: { ...defaultRoleCodesBase }
+  },
   akunBebanList: JSON.parse(JSON.stringify(defaultAkunBeban)),
   bahan: [
     { id: 1, nama: 'Beras Nusantara', satuan: 'gram', stok: 10000, hargaSatuan: 15 },
@@ -69,7 +75,12 @@ const defaultData = {
       bop: 1500,
       jumlahProduksi: 1,
       hpp: 13000,
-      hargaJual: 25000
+      hargaJual: 25000,
+      stokJadi: 0,
+      nilaiJadi: 0,
+      statusBiaya: 'final',
+      resepDiubahOps: false,
+      resepDiubahGudang: false
     },
     {
       id: 102,
@@ -83,11 +94,17 @@ const defaultData = {
       bop: 1500,
       jumlahProduksi: 1,
       hpp: 14950,
-      hargaJual: 28000
+      hargaJual: 28000,
+      stokJadi: 0,
+      nilaiJadi: 0,
+      statusBiaya: 'final',
+      resepDiubahOps: false,
+      resepDiubahGudang: false
     }
   ],
   penjualan: [],
   bebanOperasional: [],
+  mutasiBahan: [],
   jurnal: [
     {
       noBukti: 'JV-001',
@@ -165,25 +182,7 @@ function normalisasiDB(parsed, fallbackNama = 'Warung Nusa Iruss', fallbackJenis
   if (!Array.isArray(data.satuanList) || data.satuanList.length === 0) {
     data.satuanList = JSON.parse(JSON.stringify(defaultSatuan));
   }
-  const defaultRoleCodes = {
-    owner: '0000',
-    akuntansi: '1111',
-    dapur: '2222',
-    kasir: '3333'
-  };
-  const mergedSettings = {
-    ...defaultSettings,
-    namaUsaha: fallbackNama,
-    jenisUsaha: fallbackJenis,
-    alamatUsaha: fallbackAlamat,
-    catatanStruk: `Terima kasih telah berbelanja di ${fallbackNama}!`,
-    ...(data.settings || {})
-  };
-  mergedSettings.roleCodes = {
-    ...defaultRoleCodes,
-    ...((data.settings && data.settings.roleCodes) || {})
-  };
-  data.settings = mergedSettings;
+  if (!Array.isArray(data.mutasiBahan)) data.mutasiBahan = [];
   if (!Array.isArray(data.akunBebanList) || data.akunBebanList.length === 0) {
     data.akunBebanList = JSON.parse(JSON.stringify(defaultAkunBeban));
   }
@@ -191,6 +190,44 @@ function normalisasiDB(parsed, fallbackNama = 'Warung Nusa Iruss', fallbackJenis
   if (!Array.isArray(data.menu)) data.menu = [];
   if (!Array.isArray(data.penjualan)) data.penjualan = [];
   if (!Array.isArray(data.jurnal)) data.jurnal = [];
+  if (!Array.isArray(data.auditLog)) data.auditLog = [];
+
+  const rawSettings = (data.settings && typeof data.settings === 'object') ? data.settings : {};
+  const rawRoleCodes = (rawSettings.roleCodes && typeof rawSettings.roleCodes === 'object') ? rawSettings.roleCodes : {};
+
+  const mergedRoleCodes = { ...defaultRoleCodesBase };
+  Object.keys(defaultRoleCodesBase).forEach(k => {
+    const val = String(rawRoleCodes[k] ?? '').trim();
+    if (val) mergedRoleCodes[k] = val;
+  });
+
+  data.settings = {
+    ...defaultSettings,
+    namaUsaha: fallbackNama,
+    jenisUsaha: fallbackJenis,
+    alamatUsaha: fallbackAlamat,
+    catatanStruk: `Terima kasih telah berbelanja di ${fallbackNama}!`,
+    ...rawSettings,
+    roleCodes: mergedRoleCodes
+  };
+
+  data.menu = data.menu.map(m => {
+    const hargaJual = Math.max(0, Number(m.hargaJual) || 0);
+    return {
+      ...m,
+      resep: Array.isArray(m.resep) ? m.resep : [],
+      btkl: Math.max(0, Number(m.btkl) || 0),
+      bop: Math.max(0, Number(m.bop) || 0),
+      jumlahProduksi: Math.max(1, parseInt(m.jumlahProduksi, 10) || 1),
+      hargaJual,
+      stokJadi: Math.max(0, Number(m.stokJadi) || 0),
+      nilaiJadi: Math.max(0, Number(m.nilaiJadi) || 0),
+      statusBiaya: m.statusBiaya || (hargaJual > 0 ? 'final' : 'belum_dinilai'),
+      resepDiubahOps: Boolean(m.resepDiubahOps),
+      resepDiubahGudang: Boolean(m.resepDiubahGudang)
+    };
+  });
+
   return data;
 }
 
@@ -223,19 +260,21 @@ function buatDataKosongPerusahaan(namaUsaha, jenisUsaha = 'UMKM', alamatUsaha = 
       jamOperasional: '',
       npwpUsaha: '',
       namaPemilik: '',
-      catatanStruk: `Terima kasih telah berbelanja di ${namaUsaha}!`
+      catatanStruk: `Terima kasih telah berbelanja di ${namaUsaha}!`,
+      roleCodes: { ...defaultRoleCodesBase }
     },
     akunBebanList: JSON.parse(JSON.stringify(defaultAkunBeban)),
     bahan: [],
     menu: [],
     penjualan: [],
     bebanOperasional: [],
+    mutasiBahan: [],
     jurnal
   }, namaUsaha, jenisUsaha, alamatUsaha);
 }
 
 let activeCompanyId = null;
-let db = JSON.parse(JSON.stringify(defaultData));
+let db = normalisasiDB(JSON.parse(JSON.stringify(defaultData)));
 
 function getActiveDbKey() {
   const co = activeCompanyId ? getCompanyById(activeCompanyId) : null;
@@ -293,16 +332,19 @@ function sinkronMetadataPerusahaanAktif() {
 })();
 
 function hitungTotalBBBMenu(menu) {
-  return (menu.resep || []).reduce((sum, r) => {
+  return (menu?.resep || []).reduce((sum, r) => {
     const bahan = db.bahan.find(b => b.id === r.bahanId);
     return sum + (bahan ? bahan.hargaSatuan * r.jumlah : 0);
   }, 0);
 }
 
 function hitungUlangSemuaHPP() {
+  if (!Array.isArray(db.menu)) return;
   db.menu.forEach(m => {
     const bbb = hitungTotalBBBMenu(m);
-    m.hpp = bbb + (Number(m.btkl) || 0) + (Number(m.bop) || 0);
+    m.btkl = Math.max(0, Number(m.btkl) || 0);
+    m.bop = Math.max(0, Number(m.bop) || 0);
+    m.hpp = bbb + m.btkl + m.bop;
     if (!m.jumlahProduksi || m.jumlahProduksi < 1) m.jumlahProduksi = 1;
   });
 }
@@ -321,18 +363,62 @@ function saveDB() {
 }
 
 function switchTab(tabId, btn) {
+  const target = document.getElementById(tabId);
+  if (!target) return;
+
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('#main-nav button').forEach(b => b.classList.remove('active'));
-  document.getElementById(tabId).classList.add('active');
+  target.classList.add('active');
   if (btn) btn.classList.add('active');
+
+  if (tabId === 'hpp' && typeof renderKalkulasiHPP === 'function') {
+    renderKalkulasiHPP();
+  }
+}
+
+let activeRole = 'owner';
+
+function getActiveRole() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(APP_SESSION_KEY));
+    if (saved?.role) return saved.role;
+  } catch (err) {}
+  return activeRole;
+}
+
+function isPeranOwner() {
+  return getActiveRole() === 'owner';
+}
+
+function isPeranOperasional() {
+  return getActiveRole() === 'operasional';
+}
+
+function isPeranGudang() {
+  return getActiveRole() === 'dapur';
+}
+
+function isPeranAkuntansi() {
+  return getActiveRole() === 'akuntansi';
 }
 
 function gantiPeran(role) {
+  activeRole = role;
+  if (typeof updateBadgeNotifHpp === 'function') updateBadgeNotifHpp();
+  if ((role === 'akuntansi' || role === 'owner') && typeof cekNotifikasiHppPending === 'function') {
+    cekNotifikasiHppPending();
+  }
+  if (typeof batalEditMenu === 'function') batalEditMenu();
+  if (typeof batalEditHpp === 'function') batalEditHpp();
+
   const navButtons = document.querySelectorAll('#main-nav button');
   let firstAllowedBtn = null;
 
   navButtons.forEach(btn => {
-    const allowedRoles = btn.getAttribute('data-roles').split(',');
+    const allowedRoles = (btn.getAttribute('data-roles') || '')
+      .split(',')
+      .map(r => r.trim())
+      .filter(Boolean);
     if (allowedRoles.includes(role)) {
       btn.style.display = 'flex';
       if (!firstAllowedBtn) firstAllowedBtn = btn;
@@ -342,7 +428,10 @@ function gantiPeran(role) {
   });
 
   document.querySelectorAll('#main-nav .nav-group-label').forEach(lbl => {
-    const allowedRoles = lbl.getAttribute('data-roles').split(',');
+    const allowedRoles = (lbl.getAttribute('data-roles') || '')
+      .split(',')
+      .map(r => r.trim())
+      .filter(Boolean);
     lbl.style.display = allowedRoles.includes(role) ? 'block' : 'none';
   });
 
@@ -355,9 +444,9 @@ function gantiPeran(role) {
   const cardAkuntansi = document.getElementById('set-card-akuntansi');
   const cardOwner = document.getElementById('set-card-owner');
 
-  if (cardGudang) cardGudang.style.display = (role === 'dapur') ? 'block' : 'none';
-  if (cardAkuntansi) cardAkuntansi.style.display = (role === 'akuntansi') ? 'block' : 'none';
-  if (cardOwner) cardOwner.style.display = (role === 'owner') ? 'block' : 'none';
+  if (cardGudang) cardGudang.style.display = role === 'dapur' ? 'block' : 'none';
+  if (cardAkuntansi) cardAkuntansi.style.display = role === 'akuntansi' ? 'block' : 'none';
+  if (cardOwner) cardOwner.style.display = role === 'owner' ? 'block' : 'none';
 
   const banner = document.getElementById('role-banner');
   const bTitle = document.getElementById('role-banner-title');
@@ -374,10 +463,17 @@ function gantiPeran(role) {
     },
     akuntansi: {
       cls: 'role-banner banner-akuntansi',
-      title: 'Mode Bagian Akuntansi (Pembukuan & Pelaporan)',
-      desc: 'Fokus pencatatan beban operasional, verifikasi Jurnal Umum, Buku Besar, Laba Rugi, dan Neraca.',
-      tag: 'Staf Akuntansi',
+      title: 'Mode Bagian Akuntansi (Kalkulasi & Pelaporan)',
+      desc: 'Menghitung BTKL, BOP, HPP, memverifikasi nilai mutasi gudang, menjurnal, dan menyusun laporan keuangan.',
+      tag: 'Hitung & Jurnal',
       tagCls: 'badge badge-green'
+    },
+    operasional: {
+      cls: 'role-banner banner-operasional',
+      title: 'Mode Operasional (Menu & Resep Standar)',
+      desc: 'Menentukan produk/menu jual serta menyusun komposisi dan takaran bahan baku tanpa akses nominal biaya.',
+      tag: 'Menu & Resep',
+      tagCls: 'badge badge-blue'
     },
     kasir: {
       cls: 'role-banner banner-operasional',
@@ -388,19 +484,23 @@ function gantiPeran(role) {
     },
     dapur: {
       cls: 'role-banner banner-operasional',
-      title: 'Mode Persediaan (Gudang & Produksi)',
-      desc: 'Mengelola pembelian bahan baku, stok dapur, komposisi resep, dan perhitungan HPP.',
-      tag: 'Inventory & Costing',
+      title: 'Mode Persediaan (Gudang & Fisik)',
+      desc: 'Memantau stok fisik, mencatat barang masuk (LPB), dan mengajukan stok opname tanpa akses menu atau biaya.',
+      tag: 'Gudang & Fisik',
       tagCls: 'badge badge-warning'
     }
   }[role];
 
   if (banner && roleConfig) {
     banner.className = roleConfig.cls;
-    bTitle.innerHTML = `<span class="banner-role-ico is-${role}">${getRoleIconSvg(role, 'banner')}</span><span>${roleConfig.title}</span>`;
-    bDesc.textContent = roleConfig.desc;
-    bTag.textContent = roleConfig.tag;
-    bTag.className = roleConfig.tagCls;
+    if (bTitle) {
+      bTitle.innerHTML = `<span class="banner-role-ico is-${role}">${getRoleIconSvg(role, 'banner')}</span><span>${roleConfig.title}</span>`;
+    }
+    if (bDesc) bDesc.textContent = roleConfig.desc;
+    if (bTag) {
+      bTag.textContent = roleConfig.tag;
+      bTag.className = roleConfig.tagCls;
+    }
   }
 
   const quickActions = document.getElementById('dash-quick-actions');
@@ -415,18 +515,20 @@ function gantiPeran(role) {
         <button class="btn btn-outline btn-sm btn-with-ico btn-ico-gold" onclick="switchTab('neraca', document.getElementById('nav-neraca'))">${getActionIconSvg('scale')}<span>Cek Neraca</span></button>
         <button class="btn btn-sm btn-with-ico btn-ico-amber" onclick="switchTab('labarugi', document.getElementById('nav-labarugi'))">${getActionIconSvg('chart')}<span>Laporan Laba Rugi</span></button>
       `;
+    } else {
+      quickActions.innerHTML = '';
     }
   }
 
   if (role === 'akuntansi') {
     switchTab('jurnal', document.getElementById('nav-jurnal'));
+  } else if (role === 'operasional') {
+    switchTab('resep', document.getElementById('nav-resep-ops'));
   } else if (firstAllowedBtn) {
-    const targetTab = firstAllowedBtn.id.replace('nav-', '');
+    const targetTab = firstAllowedBtn.id === 'nav-resep'
+      ? 'hpp'
+      : (firstAllowedBtn.id === 'nav-resep-ops' ? 'resep' : firstAllowedBtn.id.replace('nav-', ''));
     switchTab(targetTab, firstAllowedBtn);
-  }
-
-  if (typeof showNotif === 'function' && roleConfig) {
-    showNotif(`Beralih ke ${roleConfig.title}.`, 'success', 'Peran Aktif Diperbarui');
   }
 }
 
@@ -451,7 +553,7 @@ function restoreDatabaseJSON(event) {
   reader.onload = function(e) {
     try {
       const parsed = JSON.parse(e.target.result);
-      if (parsed && typeof parsed.kas === 'number' && Array.isArray(parsed.jurnal)) {
+      if (parsed && typeof parsed.kas === 'number' && !isNaN(parsed.kas) && Array.isArray(parsed.jurnal)) {
         const co = activeCompanyId ? getCompanyById(activeCompanyId) : null;
         db = normalisasiDB(
           parsed,
@@ -459,6 +561,14 @@ function restoreDatabaseJSON(event) {
           co ? co.jenisUsaha : 'UMKM',
           co ? co.alamatUsaha : ''
         );
+        if (typeof resetStateWorkspace === 'function') {
+          resetStateWorkspace();
+        } else {
+          if (typeof cart !== 'undefined') cart = [];
+          if (typeof batalEditMenu === 'function') batalEditMenu();
+          if (typeof batalEditHpp === 'function') batalEditHpp();
+          if (typeof resetPeriodeFilter === 'function') resetPeriodeFilter();
+        }
         hitungUlangSemuaHPP();
         sinkronMetadataPerusahaanAktif();
         saveDB();
@@ -476,6 +586,7 @@ function restoreDatabaseJSON(event) {
 
 function renderAllModules() {
   if (typeof renderPersediaan === 'function') renderPersediaan();
+  if (typeof renderKalkulasiHPP === 'function') renderKalkulasiHPP();
   if (typeof renderKasirMenu === 'function') renderKasirMenu();
   if (typeof renderAkuntansi === 'function') renderAkuntansi();
 }
@@ -492,14 +603,26 @@ function showNotif(pesan, tipe = 'success', judul = '') {
 
   const toast = document.createElement('div');
   toast.className = `toast-item ${config.cls}`;
-  toast.innerHTML = `
-    <div class="toast-icon">${config.icon}</div>
-    <div class="toast-content">
-      <div class="toast-title">${judul || config.defaultTitle}</div>
-      <div class="toast-msg">${pesan}</div>
-    </div>
-  `;
 
+  const iconEl = document.createElement('div');
+  iconEl.className = 'toast-icon';
+  iconEl.textContent = config.icon;
+
+  const contentEl = document.createElement('div');
+  contentEl.className = 'toast-content';
+
+  const titleEl = document.createElement('div');
+  titleEl.className = 'toast-title';
+  titleEl.textContent = judul || config.defaultTitle;
+
+  const msgEl = document.createElement('div');
+  msgEl.className = 'toast-msg';
+  msgEl.textContent = String(pesan ?? '');
+
+  contentEl.appendChild(titleEl);
+  contentEl.appendChild(msgEl);
+  toast.appendChild(iconEl);
+  toast.appendChild(contentEl);
   container.appendChild(toast);
 
   setTimeout(() => {
@@ -510,12 +633,15 @@ function showNotif(pesan, tipe = 'success', judul = '') {
 
 function showConfirm(judul, pesan, onConfirmCallback) {
   const modal = document.getElementById('modal-confirm');
-  document.getElementById('confirm-title').textContent = judul;
-  document.getElementById('confirm-message').textContent = pesan;
-  modal.style.display = 'flex';
-
+  const titleEl = document.getElementById('confirm-title');
+  const msgEl = document.getElementById('confirm-message');
   const btnOk = document.getElementById('btn-confirm-ok');
   const btnCancel = document.getElementById('btn-confirm-cancel');
+  if (!modal || !btnOk || !btnCancel) return;
+
+  if (titleEl) titleEl.textContent = judul;
+  if (msgEl) msgEl.textContent = pesan;
+  modal.style.display = 'flex';
 
   btnOk.onclick = () => {
     modal.style.display = 'none';
@@ -540,9 +666,21 @@ function resetData() {
       } else {
         db = normalisasiDB(JSON.parse(JSON.stringify(defaultData)));
       }
-      if (typeof cart !== 'undefined') cart = [];
-      if (typeof batalEditMenu === 'function') batalEditMenu();
-      else if (typeof resepSementara !== 'undefined') resepSementara = [];
+
+      if (typeof resetStateWorkspace === 'function') {
+        resetStateWorkspace();
+      } else {
+        if (typeof cart !== 'undefined') cart = [];
+        if (typeof batalEditMenu === 'function') batalEditMenu();
+        else if (typeof resepSementara !== 'undefined') resepSementara = [];
+        if (typeof batalEditHpp === 'function') batalEditHpp();
+        if (typeof tutupModalStruk === 'function') tutupModalStruk();
+        if (typeof tutupModalEditBahan === 'function') tutupModalEditBahan();
+        if (typeof tutupModalTanggalTrx === 'function') tutupModalTanggalTrx();
+        if (typeof tutupModalKodeBagian === 'function') tutupModalKodeBagian();
+        if (typeof resetPeriodeFilter === 'function') resetPeriodeFilter();
+      }
+
       sinkronMetadataPerusahaanAktif();
       saveDB();
       showNotif(`Data ${namaLabel} berhasil dikembalikan ke awal.`, 'success', 'Data Direset');
@@ -557,6 +695,16 @@ function getRoleIconSvg(role, idSuffix = 'main') {
       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
       <line x1="9" y1="8" x2="16" y2="8"></line>
       <line x1="9" y1="12" x2="14" y2="12"></line>
+    </svg>`;
+  }
+  if (role === 'operasional') {
+    return `<svg class="role-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+      <path d="M12 11h4"></path>
+      <path d="M12 16h4"></path>
+      <path d="M8 11h.01"></path>
+      <path d="M8 16h.01"></path>
     </svg>`;
   }
   if (role === 'dapur') {
@@ -640,7 +788,43 @@ function getActionIconSvg(name) {
     edit: `<svg class="act-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 20h9"></path>
       <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+    </svg>`,
+    audit: `<svg class="act-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
+      <path d="M12 8v4"></path>
+      <path d="M12 16h.01"></path>
     </svg>`
   };
   return icons[name] || '';
+}
+
+function catatAuditLog(aksi, modul, detail = '', severity = 'info') {
+  if (!Array.isArray(db.auditLog)) db.auditLog = [];
+
+  const session = typeof getSession === 'function' ? getSession() : null;
+  const role = getActiveRole();
+  const roleLabelMap = {
+    owner: 'Pemilik Usaha',
+    akuntansi: 'Staf Akuntansi',
+    operasional: 'Staf Operasional',
+    dapur: 'Bagian Persediaan',
+    kasir: 'Staf Kasir'
+  };
+
+  db.auditLog.unshift({
+    id: `LOG-${Date.now()}-${Math.floor(Math.random() * 100)}`,
+    waktu: new Date().toLocaleString('id-ID'),
+    user: session?.appUser?.nama || 'Pengguna Lokal',
+    role,
+    roleLabel: roleLabelMap[role] || role,
+    modul,      // Contoh: 'Persediaan', 'Menu & Resep', 'Kalkulasi HPP', 'Kasir POS', 'Akuntansi'
+    aksi,       // Contoh: 'Tambah Bahan', 'Ubah Resep', 'Hapus Menu'
+    detail,     // Deskripsi ringkas perubahan
+    severity    // 'info' | 'warning' | 'danger'
+  });
+
+  // Batasi maksimal 300 log terakhir agar localStorage tetap ringan
+  if (db.auditLog.length > 300) {
+    db.auditLog = db.auditLog.slice(0, 300);
+  }
 }

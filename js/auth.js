@@ -8,13 +8,19 @@ const daftarBagian = {
   akuntansi: {
     nama: 'Staf Akuntansi',
     role: 'akuntansi',
-    roleLabel: 'Pembukuan & Pelaporan',
+    roleLabel: 'Kalkulasi Biaya & Pelaporan',
     avatar: '📒'
+  },
+  operasional: {
+    nama: 'Staf Operasional',
+    role: 'operasional',
+    roleLabel: 'Menu & Resep Standar',
+    avatar: '📋'
   },
   dapur: {
     nama: 'Bagian Persediaan',
     role: 'dapur',
-    roleLabel: 'Inventory & Costing',
+    roleLabel: 'Gudang & Fisik Bahan',
     avatar: '📦'
   },
   kasir: {
@@ -30,7 +36,8 @@ function escAuthHtml(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function getInisialPerusahaan(nama) {
@@ -74,20 +81,27 @@ function switchAuthTab(mode) {
 
 function isiAkunAppDemo() {
   switchAuthTab('login');
-  document.getElementById('login-username').value = 'admin';
-  document.getElementById('login-password').value = 'admin123';
+  const userEl = document.getElementById('login-username');
+  const passEl = document.getElementById('login-password');
+  if (userEl) userEl.value = 'admin';
+  if (passEl) passEl.value = 'admin123';
 }
 
 function tampilkanStepLogin(step) {
   const loginScreen = document.getElementById('login-screen');
   if (loginScreen) loginScreen.style.display = 'flex';
+  if (step !== 3) tutupModalKodeBagian();
 
   [1, 2, 3].forEach(num => {
     const panel = document.getElementById(`auth-step-${num}`);
     const ind = document.getElementById(`step-ind-${num}`);
-    if (panel) panel.style.display = num === step ? 'block' : 'none';
+    const isCurrent = num === step;
+    if (panel) {
+      panel.classList.toggle('active', isCurrent);
+      panel.style.display = isCurrent ? 'block' : 'none';
+    }
     if (ind) {
-      ind.classList.toggle('active', num === step);
+      ind.classList.toggle('active', isCurrent);
       ind.classList.toggle('done', num < step);
     }
   });
@@ -106,7 +120,7 @@ function tampilkanStepLogin(step) {
     } else if (step === 2) {
       heroDesc.textContent = 'Pilih usaha yang mau dikelola atau tambahkan usaha baru. Setiap perusahaan punya kasir, stok, resep HPP, dan laporan keuangan yang terpisah aman.';
     } else {
-      heroDesc.textContent = 'Pilih bagian Owner, Akuntansi, Persediaan, atau Kasir supaya tampilan menu dan hak akses langsung menyesuaikan tugas harian masing-masing divisi.';
+      heroDesc.textContent = 'Pilih bagian Owner, Akuntansi, Operasional, Persediaan, atau Kasir supaya tampilan menu dan hak akses langsung menyesuaikan tugas harian masing-masing divisi.';
     }
   }
 }
@@ -117,7 +131,9 @@ function prosesLoginApp(e) {
   const passInput = document.getElementById('login-password').value;
 
   const accounts = loadAppAccounts();
-  const cocok = accounts.find(a => a.username.toLowerCase() === userInput && a.password === passInput);
+  const cocok = accounts.find(
+    a => String(a.username || '').toLowerCase() === userInput && a.password === passInput
+  );
 
   if (!cocok) {
     showNotif('Username atau kata sandi akun UMKM nggak sesuai.', 'error', 'Gagal Masuk');
@@ -156,7 +172,7 @@ function prosesDaftarApp(e) {
   }
 
   const accounts = loadAppAccounts();
-  if (accounts.some(a => a.username.toLowerCase() === username)) {
+  if (accounts.some(a => String(a.username || '').toLowerCase() === username)) {
     showNotif(`Username "${username}" udah dipakai akun lain.`, 'warning', 'Username Duplikat');
     return;
   }
@@ -338,12 +354,16 @@ function hapusPerusahaan(companyId, event) {
 function resetStateWorkspace() {
   if (typeof cart !== 'undefined') cart = [];
   if (typeof batalEditMenu === 'function') batalEditMenu();
+  if (typeof batalEditHpp === 'function') batalEditHpp();
   const posBayar = document.getElementById('pos-bayar');
   if (posBayar) posBayar.value = '';
   const filterBB = document.getElementById('filter-akun-bb');
   if (filterBB) filterBB.value = 'ALL';
   if (typeof tutupModalStruk === 'function') tutupModalStruk();
   if (typeof tutupModalEditBahan === 'function') tutupModalEditBahan();
+  if (typeof tutupModalTanggalTrx === 'function') tutupModalTanggalTrx();
+  if (typeof tutupModalKodeBagian === 'function') tutupModalKodeBagian();
+  if (typeof resetPeriodeFilter === 'function') resetPeriodeFilter();
 }
 
 function pilihPerusahaan(companyId) {
@@ -371,7 +391,9 @@ function pilihPerusahaan(companyId) {
 let pendingRoleSelection = null;
 
 function getRoleCodesForActiveCompany() {
-  const fallback = { owner: '0000', akuntansi: '1111', dapur: '2222', kasir: '3333' };
+  const fallback = typeof defaultRoleCodesBase !== 'undefined'
+    ? { ...defaultRoleCodesBase }
+    : { owner: '0000', akuntansi: '1111', operasional: '4444', dapur: '2222', kasir: '3333' };
   const session = getSession();
   if (!session?.companyId) return fallback;
 
@@ -380,7 +402,13 @@ function getRoleCodesForActiveCompany() {
 
   try {
     const saved = JSON.parse(localStorage.getItem(co.dbKey));
-    return { ...fallback, ...(saved?.settings?.roleCodes || {}) };
+    const rc = saved?.settings?.roleCodes || {};
+    const merged = { ...fallback };
+    Object.keys(fallback).forEach(k => {
+      const val = String(rc[k] ?? '').trim();
+      if (val) merged[k] = val;
+    });
+    return merged;
   } catch (err) {
     return fallback;
   }
@@ -408,6 +436,8 @@ function pilihBagian(role) {
 
 function tutupModalKodeBagian() {
   pendingRoleSelection = null;
+  const inputEl = document.getElementById('input-role-code');
+  if (inputEl) inputEl.value = '';
   const modalEl = document.getElementById('modal-role-code');
   if (modalEl) modalEl.style.display = 'none';
 }

@@ -1,64 +1,172 @@
 let cart = [];
 
+function escKasirHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function menuSiapJual(menu) {
+  return Boolean(menu && menu.statusBiaya !== 'belum_dinilai' && (Number(menu.hargaJual) || 0) > 0);
+}
+
+function hitungEstimasiHppItem(menu, qty) {
+  const jumlah = Math.max(0, Number(qty) || 0);
+  if (!menu || jumlah <= 0) return 0;
+
+  const stokJadiTersedia = Math.max(0, Number(menu.stokJadi) || 0);
+  const nilaiJadiTersedia = Math.max(0, Number(menu.nilaiJadi) || 0);
+  const qtyDariJadi = Math.min(jumlah, stokJadiTersedia);
+  const qtyDariResep = jumlah - qtyDariJadi;
+
+  let biayaJadi = 0;
+  if (qtyDariJadi > 0) {
+    const unitJadi = stokJadiTersedia > 0 && nilaiJadiTersedia > 0
+      ? nilaiJadiTersedia / stokJadiTersedia
+      : (Number(menu.hpp) || 0);
+    biayaJadi = qtyDariJadi === stokJadiTersedia && nilaiJadiTersedia > 0
+      ? nilaiJadiTersedia
+      : Math.round(unitJadi * qtyDariJadi);
+  }
+
+  let biayaResep = 0;
+  if (qtyDariResep > 0) {
+    const hppResep = typeof hitungTotalBBBMenu === 'function'
+      ? hitungTotalBBBMenu(menu) + (Number(menu.btkl) || 0) + (Number(menu.bop) || 0)
+      : (Number(menu.hpp) || 0);
+    biayaResep = hppResep * qtyDariResep;
+  }
+
+  return Math.round(biayaJadi + biayaResep);
+}
+
 function sinkronkanKeranjangKasir() {
+  const daftarMenu = Array.isArray(db.menu) ? db.menu : [];
   cart = cart
     .map(item => {
-      const menuTerbaru = db.menu.find(m => m.id === item.menu.id);
-      return menuTerbaru ? { menu: menuTerbaru, qty: item.qty } : null;
+      const menuTerbaru = daftarMenu.find(m => m.id === item.menu?.id);
+      return menuTerbaru && menuSiapJual(menuTerbaru)
+        ? { menu: menuTerbaru, qty: item.qty }
+        : null;
     })
     .filter(Boolean);
 }
 
 function hitungKebutuhanBahanKeranjang(tambahanMenu = null) {
   const kebutuhan = {};
+
   cart.forEach(item => {
+    const stokJadi = Math.max(0, Number(item.menu.stokJadi) || 0);
+    const qtyDariResep = Math.max(0, item.qty - stokJadi);
+    if (qtyDariResep <= 0) return;
+
     (item.menu.resep || []).forEach(r => {
-      kebutuhan[r.bahanId] = (kebutuhan[r.bahanId] || 0) + r.jumlah * item.qty;
+      const takaran = Number(r.jumlah) || 0;
+      if (takaran > 0) {
+        kebutuhan[r.bahanId] = (kebutuhan[r.bahanId] || 0) + takaran * qtyDariResep;
+      }
     });
   });
+
   if (tambahanMenu) {
-    (tambahanMenu.resep || []).forEach(r => {
-      kebutuhan[r.bahanId] = (kebutuhan[r.bahanId] || 0) + r.jumlah;
-    });
+    const existing = cart.find(c => c.menu.id === tambahanMenu.id);
+    const qtyTotal = (existing ? existing.qty : 0) + 1;
+    const stokJadi = Math.max(0, Number(tambahanMenu.stokJadi) || 0);
+
+    // Hanya tambahkan kebutuhan bahan kalau porsi baru melewati stok barang jadi yang sudah diproduksi
+    if (qtyTotal > stokJadi) {
+      (tambahanMenu.resep || []).forEach(r => {
+        const takaran = Number(r.jumlah) || 0;
+        if (takaran > 0) {
+          kebutuhan[r.bahanId] = (kebutuhan[r.bahanId] || 0) + takaran;
+        }
+      });
+    }
   }
+
   return kebutuhan;
 }
 
 function cekStokCukupUntukMenu(menu) {
+  if (!menuSiapJual(menu)) {
+    return { cukup: false, belumDinilai: true, bahanKurang: null };
+  }
+
+  const daftarBahan = Array.isArray(db.bahan) ? db.bahan : [];
   const kebutuhan = hitungKebutuhanBahanKeranjang(menu);
   for (const [bahanIdStr, totalDibutuhkan] of Object.entries(kebutuhan)) {
-    const bahan = db.bahan.find(b => b.id === Number(bahanIdStr));
-    if (!bahan || bahan.stok < totalDibutuhkan) {
-      return { cukup: false, bahanKurang: bahan };
+    const bahan = daftarBahan.find(b => b.id === Number(bahanIdStr));
+    if (!bahan || (Number(bahan.stok) || 0) + 0.0001 < totalDibutuhkan) {
+      return { cukup: false, belumDinilai: false, bahanKurang: bahan || null };
     }
   }
-  return { cukup: true, bahanKurang: null };
+  return { cukup: true, belumDinilai: false, bahanKurang: null };
 }
 
 function renderKasirMenu() {
   sinkronkanKeranjangKasir();
   const container = document.getElementById('pos-menu-list');
   if (!container) return;
+
+  const daftarMenu = Array.isArray(db.menu) ? db.menu : [];
   container.innerHTML = '';
 
-  db.menu.forEach(m => {
+  if (daftarMenu.length === 0) {
+    container.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 28px 16px; border: 1px dashed var(--border); border-radius: 12px;">
+        Belum ada menu terdaftar. Tambahkan menu dari divisi Operasional dan tetapkan HPP di Bagian Akuntansi.
+      </div>
+    `;
+    renderCart();
+    return;
+  }
+
+  daftarMenu.forEach(m => {
+    const siapJual = menuSiapJual(m);
     const statusStok = cekStokCukupUntukMenu(m);
-    const stokCukup = statusStok.cukup;
+    const stokCukup = siapJual && statusStok.cukup;
+    const stokJadi = Math.max(0, Number(m.stokJadi) || 0);
+    const hppTampil = stokJadi > 0 && (Number(m.nilaiJadi) || 0) > 0
+      ? Math.round((Number(m.nilaiJadi) || 0) / stokJadi)
+      : (Number(m.hpp) || 0);
+
+    const onClickAttr = !siapJual
+      ? `showNotif('Harga jual & HPP menu ini belum ditetapkan Bagian Akuntansi.', 'warning', 'Menunggu HPP')`
+      : (stokCukup
+          ? `tambahKeKeranjang(${m.id})`
+          : `showNotif('Sisa stok bahan baku tidak mencukupi untuk menambah porsi menu ini.', 'warning', 'Stok Terbatas')`);
+
+    const statusLabel = !siapJual
+      ? '<span class="text-warning">Menunggu HPP</span>'
+      : (stokCukup
+          ? `<span class="text-success">${stokJadi > 0 ? `Ready (${stokJadi})` : 'Tersedia'}</span>`
+          : '<span class="text-danger">Stok Habis</span>');
 
     container.innerHTML += `
-      <div class="menu-item" onclick="${stokCukup ? `tambahKeKeranjang(${m.id})` : `showNotif('Sisa stok bahan baku tidak mencukupi untuk menambah porsi menu ini.', 'warning', 'Stok Terbatas')`}" style="${stokCukup ? '' : 'opacity:0.55;'}">
-        <h4>${m.nama}</h4>
-        <div class="price">${formatRp(m.hargaJual)}</div>
-        <div class="hpp-tag">HPP: ${formatRp(m.hpp)} • ${stokCukup ? '<span class="text-success">Tersedia</span>' : '<span class="text-danger">Stok Habis</span>'}</div>
+      <div class="menu-item" onclick="${onClickAttr}" style="${stokCukup ? '' : 'opacity:0.55;'}">
+        <h4>${escKasirHtml(m.nama)}</h4>
+        <div class="price">${siapJual ? formatRp(m.hargaJual) : 'Belum Diatur'}</div>
+        <div class="hpp-tag">HPP: ${formatRp(hppTampil)} • ${statusLabel}</div>
       </div>
     `;
   });
+
   renderCart();
 }
 
 function tambahKeKeranjang(menuId) {
-  const menu = db.menu.find(m => m.id === menuId);
+  sinkronkanKeranjangKasir();
+  const daftarMenu = Array.isArray(db.menu) ? db.menu : [];
+  const menu = daftarMenu.find(m => m.id === menuId);
   if (!menu) return;
+
+  if (!menuSiapJual(menu)) {
+    showNotif('Menu ini belum memiliki HPP dan harga jual final dari Bagian Akuntansi.', 'warning', 'Belum Siap Jual');
+    return;
+  }
 
   const statusStok = cekStokCukupUntukMenu(menu);
   if (!statusStok.cukup) {
@@ -83,35 +191,49 @@ function renderCart() {
   const tbody = document.getElementById('pos-cart-body');
   if (!tbody) return;
   tbody.innerHTML = '';
+
   let total = 0;
   let totalHpp = 0;
 
-  cart.forEach((item, idx) => {
-    const sub = item.menu.hargaJual * item.qty;
-    total += sub;
-    totalHpp += item.menu.hpp * item.qty;
-    tbody.innerHTML += `
+  if (cart.length === 0) {
+    tbody.innerHTML = `
       <tr>
-        <td><strong>${item.menu.nama}</strong></td>
-        <td class="text-right">${item.qty}x</td>
-        <td class="text-right">${formatRp(sub)}</td>
-        <td class="text-right"><button type="button" onclick="hapusDariKeranjang(${idx})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:700;">✕</button></td>
+        <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 18px 8px;">
+          Keranjang masih kosong. Klik menu di sebelah kiri untuk menambahkan pesanan.
+        </td>
       </tr>
     `;
-  });
+  } else {
+    cart.forEach((item, idx) => {
+      const sub = (Number(item.menu.hargaJual) || 0) * item.qty;
+      total += sub;
+      totalHpp += hitungEstimasiHppItem(item.menu, item.qty);
+      tbody.innerHTML += `
+        <tr>
+          <td><strong>${escKasirHtml(item.menu.nama)}</strong></td>
+          <td class="text-right">${item.qty}x</td>
+          <td class="text-right">${formatRp(sub)}</td>
+          <td class="text-right"><button type="button" onclick="hapusDariKeranjang(${idx})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:700;" title="Hapus Item">✕</button></td>
+        </tr>
+      `;
+    });
+  }
 
-  document.getElementById('pos-total').textContent = formatRp(total);
-  document.getElementById('pos-total-hpp').textContent = formatRp(totalHpp);
+  const elTotal = document.getElementById('pos-total');
+  const elHpp = document.getElementById('pos-total-hpp');
+  if (elTotal) elTotal.textContent = formatRp(total);
+  if (elHpp) elHpp.textContent = formatRp(totalHpp);
   hitungKembalian();
 }
 
 function hitungKembalian() {
-  const total = cart.reduce((sum, item) => sum + item.menu.hargaJual * item.qty, 0);
-  const bayar = parseFloat(document.getElementById('pos-bayar')?.value) || 0;
+  const total = cart.reduce((sum, item) => sum + (Number(item.menu.hargaJual) || 0) * item.qty, 0);
+  const raw = String(document.getElementById('pos-bayar')?.value ?? '').trim();
+  const bayar = raw === '' ? 0 : Number(raw);
   const elKembali = document.getElementById('pos-kembalian');
   if (!elKembali) return;
 
-  if (bayar >= total && total > 0) {
+  if (Number.isFinite(bayar) && bayar >= total && total > 0) {
     elKembali.textContent = formatRp(bayar - total);
     elKembali.className = 'text-success';
   } else {
@@ -127,43 +249,86 @@ function prosesBayar() {
     return;
   }
 
+  const daftarBahan = Array.isArray(db.bahan) ? db.bahan : [];
   const kebutuhanFinal = hitungKebutuhanBahanKeranjang();
   for (const [bahanIdStr, totalDibutuhkan] of Object.entries(kebutuhanFinal)) {
-    const b = db.bahan.find(x => x.id === Number(bahanIdStr));
-    if (!b || b.stok < totalDibutuhkan) {
+    const b = daftarBahan.find(x => x.id === Number(bahanIdStr));
+    if (!b || (Number(b.stok) || 0) + 0.0001 < totalDibutuhkan) {
       showNotif(`Stok ${b ? b.nama : 'bahan baku'} tidak mencukupi untuk menyelesaikan transaksi ini.`, 'error', 'Stok Kurang');
       return;
     }
   }
 
-  const totalPenjualan = cart.reduce((sum, i) => sum + i.menu.hargaJual * i.qty, 0);
-  const bayarInput = parseFloat(document.getElementById('pos-bayar').value);
-  const uangBayar = (!isNaN(bayarInput) && bayarInput > 0) ? bayarInput : totalPenjualan;
+  const totalPenjualan = Math.round(
+    cart.reduce((sum, i) => sum + (Number(i.menu.hargaJual) || 0) * i.qty, 0)
+  );
+  const bayarEl = document.getElementById('pos-bayar');
+  const rawBayar = String(bayarEl?.value ?? '').trim();
+  const uangBayar = rawBayar === '' ? totalPenjualan : Number(rawBayar);
 
-  if (uangBayar < totalPenjualan) {
-    showNotif('Nominal uang tunai kurang dari total tagihan.', 'error', 'Pembayaran Kurang');
+  if (!Number.isFinite(uangBayar) || uangBayar < 0) {
+    showNotif('Nominal uang bayar tidak valid.', 'error', 'Nominal Tidak Valid');
+    bayarEl?.focus();
     return;
   }
 
+  if (uangBayar < totalPenjualan) {
+    showNotif('Nominal uang tunai kurang dari total tagihan.', 'error', 'Pembayaran Kurang');
+    bayarEl?.focus();
+    return;
+  }
+
+  let totalBiayaBarangJadi = 0;
   let totalBiayaBahan = 0;
   let totalBTKL = 0;
   let totalBOP = 0;
 
   cart.forEach(item => {
-    totalBTKL += (Number(item.menu.btkl) || 0) * item.qty;
-    totalBOP += (Number(item.menu.bop) || 0) * item.qty;
-    item.menu.resep.forEach(r => {
-      const b = db.bahan.find(x => x.id === r.bahanId);
-      if (b) {
-        const terpakai = r.jumlah * item.qty;
-        b.stok -= terpakai;
-        totalBiayaBahan += terpakai * b.hargaSatuan;
-      }
-    });
+    const m = (db.menu || []).find(x => x.id === item.menu.id) || item.menu;
+    const stokJadiTersedia = Math.max(0, Number(m.stokJadi) || 0);
+    const qtyDariJadi = Math.min(item.qty, stokJadiTersedia);
+    const qtyDariResep = item.qty - qtyDariJadi;
+
+    // 1. Porsi yang sudah pernah dijurnal produksi -> ambil dari 103 (Persediaan Barang Jadi)
+    if (qtyDariJadi > 0) {
+      const nilaiJadiTersedia = Math.max(0, Number(m.nilaiJadi) || 0);
+      const nilaiPerUnit = stokJadiTersedia > 0 && nilaiJadiTersedia > 0
+        ? nilaiJadiTersedia / stokJadiTersedia
+        : (Number(m.hpp) || 0);
+      const nilaiKeluar = qtyDariJadi === stokJadiTersedia && nilaiJadiTersedia > 0
+        ? nilaiJadiTersedia
+        : Math.min(nilaiJadiTersedia > 0 ? nilaiJadiTersedia : Infinity, Math.round(nilaiPerUnit * qtyDariJadi));
+
+      totalBiayaBarangJadi += nilaiKeluar;
+      m.stokJadi = Math.max(0, stokJadiTersedia - qtyDariJadi);
+      m.nilaiJadi = m.stokJadi === 0 ? 0 : Math.max(0, Math.round(nilaiJadiTersedia - nilaiKeluar));
+    }
+
+    // 2. Porsi yang belum pernah dijurnal produksi -> potong bahan & akui BTKL/BOP saat terjual
+    if (qtyDariResep > 0) {
+      totalBTKL += (Number(m.btkl) || 0) * qtyDariResep;
+      totalBOP += (Number(m.bop) || 0) * qtyDariResep;
+      (m.resep || []).forEach(r => {
+        const b = daftarBahan.find(x => x.id === r.bahanId);
+        if (b) {
+          const terpakai = (Number(r.jumlah) || 0) * qtyDariResep;
+          b.stok = Math.max(0, Number(((Number(b.stok) || 0) - terpakai).toFixed(4)));
+          totalBiayaBahan += terpakai * (Number(b.hargaSatuan) || 0);
+        }
+      });
+    }
   });
 
-  const totalHPP = totalBiayaBahan + totalBTKL + totalBOP;
-  db.kas += totalPenjualan;
+  const biayaJadi = Math.round(totalBiayaBarangJadi);
+  const biayaBahan = Math.round(totalBiayaBahan);
+  const btkl = Math.round(totalBTKL);
+  const bop = Math.round(totalBOP);
+  const totalHPP = biayaJadi + biayaBahan + btkl + bop;
+
+  if (!Array.isArray(db.penjualan)) db.penjualan = [];
+  if (!Array.isArray(db.jurnal)) db.jurnal = [];
+
+  db.kas = (Number(db.kas) || 0) + totalPenjualan;
 
   const waktu = new Date().toLocaleString('id-ID');
   const daftarItemStr = cart.map(c => `${c.menu.nama} (${c.qty}x)`).join(', ');
@@ -178,14 +343,19 @@ function prosesBayar() {
   });
 
   const debitEntries = [
-    { akun: '101 - Kas', debit: totalPenjualan, kredit: 0 },
-    { akun: '501 - Harga Pokok Penjualan (HPP)', debit: totalHPP, kredit: 0 }
+    { akun: '101 - Kas', debit: totalPenjualan, kredit: 0 }
   ];
-  const kreditEntries = [{ akun: '401 - Pendapatan Penjualan', debit: 0, kredit: totalPenjualan }];
+  const kreditEntries = [
+    { akun: '401 - Pendapatan Penjualan', debit: 0, kredit: totalPenjualan }
+  ];
 
-  if (totalBiayaBahan > 0) kreditEntries.push({ akun: '102 - Persediaan Bahan Baku', debit: 0, kredit: totalBiayaBahan });
-  if (totalBTKL > 0) kreditEntries.push({ akun: '201 - Utang Gaji / Tenaga Produksi', debit: 0, kredit: totalBTKL });
-  if (totalBOP > 0) kreditEntries.push({ akun: '202 - Akrual Biaya Overhead (BOP)', debit: 0, kredit: totalBOP });
+  if (totalHPP > 0) {
+    debitEntries.push({ akun: '501 - Harga Pokok Penjualan (HPP)', debit: totalHPP, kredit: 0 });
+  }
+  if (biayaJadi > 0) kreditEntries.push({ akun: '103 - Persediaan Barang Jadi', debit: 0, kredit: biayaJadi });
+  if (biayaBahan > 0) kreditEntries.push({ akun: '102 - Persediaan Bahan Baku', debit: 0, kredit: biayaBahan });
+  if (btkl > 0) kreditEntries.push({ akun: '201 - Utang Gaji / Tenaga Produksi', debit: 0, kredit: btkl });
+  if (bop > 0) kreditEntries.push({ akun: '202 - Akrual Biaya Overhead (BOP)', debit: 0, kredit: bop });
 
   db.jurnal.unshift({
     noBukti,
@@ -194,34 +364,49 @@ function prosesBayar() {
     entries: [...debitEntries, ...kreditEntries]
   });
 
-  tampilkanStrukKasir(noBukti, waktu, [...cart], totalPenjualan, uangBayar, uangBayar - totalPenjualan);
+  const snapshotCart = cart.map(c => ({ menu: c.menu, qty: c.qty }));
+  tampilkanStrukKasir(noBukti, waktu, snapshotCart, totalPenjualan, uangBayar, uangBayar - totalPenjualan);
 
   cart = [];
-  document.getElementById('pos-bayar').value = '';
+  if (bayarEl) bayarEl.value = '';
+
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+  }
+  
   saveDB();
   showNotif(`Transaksi ${noBukti} berhasil diposting ke Jurnal Umum.`, 'success', 'Penjualan Berhasil');
 }
 
 function tampilkanStrukKasir(noBukti, waktu, items, total, bayar, kembali) {
-  document.getElementById('struk-waktu').textContent = `${noBukti} • ${waktu}`;
+  const waktuEl = document.getElementById('struk-waktu');
+  if (waktuEl) waktuEl.textContent = `${noBukti} • ${waktu}`;
+
   const listEl = document.getElementById('struk-items');
-  listEl.innerHTML = '';
+  if (listEl) {
+    listEl.innerHTML = '';
+    items.forEach(item => {
+      listEl.innerHTML += `
+        <div class="receipt-item-row">
+          <span>${escKasirHtml(item.menu.nama)} (${item.qty}x)</span>
+          <span>${formatRp((Number(item.menu.hargaJual) || 0) * item.qty)}</span>
+        </div>
+      `;
+    });
+  }
 
-  items.forEach(item => {
-    listEl.innerHTML += `
-      <div class="receipt-item-row">
-        <span>${item.menu.nama} (${item.qty}x)</span>
-        <span>${formatRp(item.menu.hargaJual * item.qty)}</span>
-      </div>
-    `;
-  });
+  const totalEl = document.getElementById('struk-total');
+  const bayarEl = document.getElementById('struk-bayar');
+  const kembaliEl = document.getElementById('struk-kembali');
+  const modalEl = document.getElementById('modal-struk');
 
-  document.getElementById('struk-total').textContent = formatRp(total);
-  document.getElementById('struk-bayar').textContent = formatRp(bayar);
-  document.getElementById('struk-kembali').textContent = formatRp(kembali);
-  document.getElementById('modal-struk').style.display = 'flex';
+  if (totalEl) totalEl.textContent = formatRp(total);
+  if (bayarEl) bayarEl.textContent = formatRp(bayar);
+  if (kembaliEl) kembaliEl.textContent = formatRp(kembali);
+  if (modalEl) modalEl.style.display = 'flex';
 }
 
 function tutupModalStruk() {
-  document.getElementById('modal-struk').style.display = 'none';
+  const modal = document.getElementById('modal-struk');
+  if (modal) modal.style.display = 'none';
 }

@@ -8,7 +8,8 @@ function escAkunHtml(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function buatInisialRingkas(nama) {
@@ -56,7 +57,14 @@ function parseTanggalTransaksiID(waktuStr) {
     const month = Number(ymdMatch[2]) - 1;
     const day = Number(ymdMatch[3]);
     const dt = new Date(year, month, day);
-    if (!isNaN(dt.getTime())) return dt;
+    if (
+      !isNaN(dt.getTime()) &&
+      dt.getFullYear() === year &&
+      dt.getMonth() === month &&
+      dt.getDate() === day
+    ) {
+      return dt;
+    }
   }
 
   const bulanMap = {
@@ -70,62 +78,80 @@ function parseTanggalTransaksiID(waktuStr) {
     const month = bulanMap[idTextMatch[2]];
     const year = Number(idTextMatch[3]);
     const dt = new Date(year, month, day);
-    if (!isNaN(dt.getTime())) return dt;
+    if (
+      !isNaN(dt.getTime()) &&
+      dt.getFullYear() === year &&
+      dt.getMonth() === month &&
+      dt.getDate() === day
+    ) {
+      return dt;
+    }
   }
 
   const fallback = new Date(raw);
   return isNaN(fallback.getTime()) ? null : fallback;
 }
 
-function getJurnalTersaring() {
-  if (periodeFilterMode === 'all') return db.jurnal || [];
-  const targetKey = getTanggalKey(calSelectedDate);
-  const targetYM = targetKey.slice(0, 7);
+function cocokPeriodeAktif(waktuStr) {
+  if (periodeFilterMode === 'all') return true;
+  const dt = parseTanggalTransaksiID(waktuStr);
+  if (!dt) return false;
+  const key = getTanggalKey(dt);
+  if (periodeFilterMode === 'day') {
+    return key === getTanggalKey(calSelectedDate);
+  }
+  const targetYM = getTanggalKey(calViewDate).slice(0, 7);
+  return key.startsWith(targetYM);
+}
 
-  return (db.jurnal || []).filter(j => {
-    const dt = parseTanggalTransaksiID(j.waktu);
-    if (!dt) return false;
-    const key = getTanggalKey(dt);
-    return periodeFilterMode === 'day' ? key === targetKey : key.startsWith(targetYM);
-  });
+function isWaktuSebelumPeriode(waktuStr) {
+  if (periodeFilterMode === 'all') return false;
+  const dt = parseTanggalTransaksiID(waktuStr);
+  if (!dt) return false;
+  const key = getTanggalKey(dt);
+  if (periodeFilterMode === 'day') {
+    return key < getTanggalKey(calSelectedDate);
+  }
+  const targetYM = getTanggalKey(calViewDate).slice(0, 7);
+  return key.slice(0, 7) < targetYM;
+}
+
+function resetPeriodeFilter() {
+  const now = new Date();
+  calSelectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  calViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  periodeFilterMode = 'all';
+}
+
+function getJurnalTersaring() {
+  const list = Array.isArray(db.jurnal) ? db.jurnal : [];
+  if (periodeFilterMode === 'all') return list;
+  return list.filter(j => cocokPeriodeAktif(j.waktu));
 }
 
 function getPenjualanTersaring() {
-  if (periodeFilterMode === 'all') return db.penjualan || [];
-  const targetKey = getTanggalKey(calSelectedDate);
-  const targetYM = targetKey.slice(0, 7);
-
-  return (db.penjualan || []).filter(p => {
-    const dt = parseTanggalTransaksiID(p.waktu);
-    if (!dt) return false;
-    const key = getTanggalKey(dt);
-    return periodeFilterMode === 'day' ? key === targetKey : key.startsWith(targetYM);
-  });
+  const list = Array.isArray(db.penjualan) ? db.penjualan : [];
+  if (periodeFilterMode === 'all') return list;
+  return list.filter(p => cocokPeriodeAktif(p.waktu));
 }
 
 function getBebanTersaring() {
-  if (periodeFilterMode === 'all') return db.bebanOperasional || [];
-  const targetKey = getTanggalKey(calSelectedDate);
-  const targetYM = targetKey.slice(0, 7);
-
-  return (db.bebanOperasional || []).filter(b => {
-    const dt = parseTanggalTransaksiID(b.waktu);
-    if (!dt) return false;
-    const key = getTanggalKey(dt);
-    return periodeFilterMode === 'day' ? key === targetKey : key.startsWith(targetYM);
-  });
+  const list = Array.isArray(db.bebanOperasional) ? db.bebanOperasional : [];
+  if (periodeFilterMode === 'all') return list;
+  return list.filter(b => cocokPeriodeAktif(b.waktu));
 }
 
 function setPeriodeFilterMode(mode) {
-  periodeFilterMode = mode;
+  periodeFilterMode = ['all', 'month', 'day'].includes(mode) ? mode : 'all';
   renderAllModules();
 }
 
 function terapkanFilterKalender(mode) {
-  periodeFilterMode = mode;
+  const targetMode = mode === 'day' ? 'day' : 'month';
+  periodeFilterMode = targetMode;
   tutupModalTanggalTrx();
   renderAllModules();
-  const label = mode === 'day'
+  const label = targetMode === 'day'
     ? calSelectedDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
     : calViewDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
   if (typeof showNotif === 'function') {
@@ -135,7 +161,11 @@ function terapkanFilterKalender(mode) {
 
 function geserBulanKalender(delta) {
   calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + delta, 1);
-  renderSidebarCalendar();
+  if (periodeFilterMode === 'month') {
+    renderAllModules();
+  } else {
+    renderSidebarCalendar();
+  }
 }
 
 function pilihTanggalKalender(year, month, day) {
@@ -146,10 +176,7 @@ function pilihTanggalKalender(year, month, day) {
 }
 
 function kembaliKeHariIniKalender() {
-  const now = new Date();
-  calSelectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  calViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
-  periodeFilterMode = 'all';
+  resetPeriodeFilter();
   renderAllModules();
 }
 
@@ -236,12 +263,12 @@ function renderPeriodeFilterBars() {
     </div>
     <div class="periode-btn-group">
       <button type="button" class="periode-chip ${periodeFilterMode === 'all' ? 'active' : ''}" onclick="setPeriodeFilterMode('all')">Semua</button>
-      <button type="button" class="periode-chip ${periodeFilterMode === 'month' ? 'active' : ''}" onclick="setPeriodeFilterMode('month')">Bulan Ini</button>
-      <button type="button" class="periode-chip ${periodeFilterMode === 'day' ? 'active' : ''}" onclick="setPeriodeFilterMode('day')">Tanggal Ini</button>
+      <button type="button" class="periode-chip ${periodeFilterMode === 'month' ? 'active' : ''}" onclick="setPeriodeFilterMode('month')">Bulan</button>
+      <button type="button" class="periode-chip ${periodeFilterMode === 'day' ? 'active' : ''}" onclick="setPeriodeFilterMode('day')">Tanggal</button>
     </div>
   `;
 
-  ['periode-filter-bar-jurnal', 'periode-filter-bar-bb'].forEach(id => {
+  ['periode-filter-bar-jurnal', 'periode-filter-bar-bb', 'periode-filter-bar-lr'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.style.display = 'flex';
@@ -345,9 +372,11 @@ function parseTransaksiPenjualan(p, idx) {
     namaItem = namaItem.map(x => `${x.nama || x.menu?.nama || 'Menu'} (${x.qty || 1}x)`).join(', ');
   }
   if (!namaItem || namaItem === 'undefined') {
-    const jurnalTerkait = db.jurnal.find(j => j.waktu === p.waktu && j.keterangan.includes('Penjualan'));
+    const jurnalTerkait = (db.jurnal || []).find(
+      j => j.waktu === p.waktu && String(j.keterangan || '').includes('Penjualan')
+    );
     namaItem = jurnalTerkait
-      ? jurnalTerkait.keterangan.replace('Penjualan POS: ', '')
+      ? String(jurnalTerkait.keterangan).replace('Penjualan POS: ', '')
       : `Penjualan POS #${idx + 1}`;
   }
 
@@ -362,21 +391,27 @@ function parseTransaksiPenjualan(p, idx) {
 }
 
 function catatJurnalPembelian(nama, stok, satuan, totalHarga) {
+  if (!Array.isArray(db.jurnal)) db.jurnal = [];
+  const nilai = Math.max(0, Number(totalHarga) || 0);
+  if (nilai <= 0) return null;
+
   const noBukti = `PI-${String(db.jurnal.length + 1).padStart(3, '0')}`;
   db.jurnal.unshift({
     noBukti,
     waktu: new Date().toLocaleString('id-ID'),
     keterangan: `Pembelian Bahan Baku: ${nama} (${stok} ${satuan})`,
     entries: [
-      { akun: '102 - Persediaan Bahan Baku', debit: totalHarga, kredit: 0 },
-      { akun: '101 - Kas', debit: 0, kredit: totalHarga }
+      { akun: '102 - Persediaan Bahan Baku', debit: nilai, kredit: 0 },
+      { akun: '101 - Kas', debit: 0, kredit: nilai }
     ]
   });
+  return noBukti;
 }
 
 function catatJurnalPenyesuaianPersediaan(namaBahan, selisih, alasan) {
-  const nilai = Math.abs(selisih);
-  if (nilai <= 0.01) return;
+  if (!Array.isArray(db.jurnal)) db.jurnal = [];
+  const nilai = Math.abs(Number(selisih) || 0);
+  if (nilai <= 0.01) return null;
 
   const noBukti = `ADJ-${String(db.jurnal.length + 1).padStart(3, '0')}`;
   const entries = selisih > 0
@@ -395,16 +430,51 @@ function catatJurnalPenyesuaianPersediaan(namaBahan, selisih, alasan) {
     keterangan: `${alasan}: ${namaBahan}`,
     entries
   });
+  return noBukti;
+}
+
+function catatJurnalProduksi(namaMenu, qtyProd, totalBBB, totalBTKL, totalBOP) {
+  const bbb = Math.max(0, Math.round(Number(totalBBB) || 0));
+  const btkl = Math.max(0, Math.round(Number(totalBTKL) || 0));
+  const bop = Math.max(0, Math.round(Number(totalBOP) || 0));
+  const totalHPP = bbb + btkl + bop;
+
+  if (totalHPP <= 0) return null;
+  if (!Array.isArray(db.jurnal)) db.jurnal = [];
+
+  const entries = [
+    { akun: '103 - Persediaan Barang Jadi', debit: totalHPP, kredit: 0 }
+  ];
+
+  if (bbb > 0) {
+    entries.push({ akun: '102 - Persediaan Bahan Baku', debit: 0, kredit: bbb });
+  }
+  if (btkl > 0) {
+    entries.push({ akun: '201 - Utang Gaji / Tenaga Produksi', debit: 0, kredit: btkl });
+  }
+  if (bop > 0) {
+    entries.push({ akun: '202 - Akrual Biaya Overhead (BOP)', debit: 0, kredit: bop });
+  }
+
+  const noBukti = `PRD-${String(db.jurnal.length + 1).padStart(3, '0')}`;
+  db.jurnal.unshift({
+    noBukti,
+    waktu: new Date().toLocaleString('id-ID'),
+    keterangan: `Produksi Batch: ${namaMenu} (${qtyProd} porsi)`,
+    entries
+  });
+
+  return { noBukti, bbb, btkl, bop, totalHPP };
 }
 
 function catatBebanOperasional(e) {
   e.preventDefault();
-  const kategori = document.getElementById('beban-kategori').value;
-  const ket = document.getElementById('beban-keterangan').value.trim();
-  const nominal = parseFloat(document.getElementById('beban-nominal').value);
+  const kategori = document.getElementById('beban-kategori')?.value || '';
+  const ket = document.getElementById('beban-keterangan')?.value.trim() || '';
+  const nominal = parseFloat(document.getElementById('beban-nominal')?.value);
 
-  if (!ket || isNaN(nominal) || nominal <= 0) {
-    showNotif('Masukkan keterangan dan nominal beban yang valid.', 'warning', 'Data Tidak Valid');
+  if (!kategori || !ket || isNaN(nominal) || nominal <= 0) {
+    showNotif('Masukkan kategori, keterangan, dan nominal beban yang valid.', 'warning', 'Data Tidak Valid');
     return;
   }
 
@@ -412,6 +482,9 @@ function catatBebanOperasional(e) {
     showNotif('Saldo Kas tidak mencukupi untuk membayar beban operasional ini.', 'error', 'Saldo Kas Kurang');
     return;
   }
+
+  if (!Array.isArray(db.bebanOperasional)) db.bebanOperasional = [];
+  if (!Array.isArray(db.jurnal)) db.jurnal = [];
 
   db.kas -= nominal;
   const waktu = new Date().toLocaleString('id-ID');
@@ -429,6 +502,10 @@ function catatBebanOperasional(e) {
     ]
   });
 
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+  }
+  
   e.target.reset();
   saveDB();
   showNotif(`Beban operasional (${noBukti}) tercatat dan memotong saldo Kas.`, 'success', 'Jurnal Diposting');
@@ -483,27 +560,42 @@ function renderDashboardQuickList() {
   const items = [];
 
   const bisaKasir = navVisible('nav-kasir');
-  const bisaResep = navVisible('nav-resep');
+  const bisaHpp = navVisible('nav-resep');
+  const bisaResepOps = navVisible('nav-resep-ops');
   const menus = Array.isArray(db.menu) ? db.menu.slice(0, 2) : [];
 
+  let targetTab = 'jurnal';
+  let targetNav = 'nav-jurnal';
+  if (bisaKasir) {
+    targetTab = 'kasir';
+    targetNav = 'nav-kasir';
+  } else if (bisaHpp) {
+    targetTab = 'hpp';
+    targetNav = 'nav-resep';
+  } else if (bisaResepOps) {
+    targetTab = 'resep';
+    targetNav = 'nav-resep-ops';
+  }
+
   menus.forEach((m, idx) => {
-    const targetTab = bisaKasir ? 'kasir' : (bisaResep ? 'resep' : 'jurnal');
-    const targetNav = bisaKasir ? 'nav-kasir' : (bisaResep ? 'nav-resep' : 'nav-jurnal');
     items.push({
       cls: badgeColors[idx % badgeColors.length],
       code: buatInisialRingkas(m.nama),
       title: m.nama,
       sub: `HPP ${formatRp(m.hpp)}`,
-      val: formatRp(m.hargaJual),
+      val: (m.statusBiaya === 'belum_dinilai' || (Number(m.hargaJual) || 0) <= 0) ? 'Perlu HPP' : formatRp(m.hargaJual),
       tab: targetTab,
       nav: targetNav
     });
   });
 
+  const bahanCount = Array.isArray(db.bahan) ? db.bahan.length : 0;
+  const jurnalCount = Array.isArray(db.jurnal) ? db.jurnal.length : 0;
+
   const pintasan = [
-    { cls: 'ql-green', code: 'PB', title: 'Persediaan Bahan', sub: `${db.bahan.length} jenis bahan baku`, val: 'Buka →', tab: 'persediaan', nav: 'nav-persediaan' },
+    { cls: 'ql-green', code: 'PB', title: 'Persediaan Bahan', sub: `${bahanCount} jenis bahan baku`, val: 'Buka →', tab: 'persediaan', nav: 'nav-persediaan' },
     { cls: 'ql-amber', code: 'LR', title: 'Laporan Laba Rugi', sub: 'Format SAK EMKM', val: 'Cek →', tab: 'labarugi', nav: 'nav-labarugi' },
-    { cls: 'ql-teal', code: 'JU', title: 'Jurnal Umum', sub: `${db.jurnal.length} transaksi tercatat`, val: 'Lihat →', tab: 'jurnal', nav: 'nav-jurnal' },
+    { cls: 'ql-teal', code: 'JU', title: 'Jurnal Umum', sub: `${jurnalCount} transaksi tercatat`, val: 'Lihat →', tab: 'jurnal', nav: 'nav-jurnal' },
     { cls: 'ql-navy', code: 'BB', title: 'Buku Besar', sub: 'Mutasi saldo berjalan', val: 'Lihat →', tab: 'bukubesar', nav: 'nav-bukubesar' }
   ];
 
@@ -570,6 +662,11 @@ function renderAkuntansi() {
     tglEl.textContent = new Date().toLocaleDateString('id-ID', opsi) + ' • Monitoring Keuangan & Akuntansi Biaya';
   }
 
+  const semuaBahan = Array.isArray(db.bahan) ? db.bahan : [];
+  const semuaJurnal = Array.isArray(db.jurnal) ? db.jurnal : [];
+  const semuaPenjualanRaw = Array.isArray(db.penjualan) ? db.penjualan : [];
+  const semuaBeban = Array.isArray(db.bebanOperasional) ? db.bebanOperasional : [];
+
   const jurnalAktif = getJurnalTersaring();
   const penjualanAktif = getPenjualanTersaring();
   const bebanAktif = getBebanTersaring();
@@ -579,8 +676,8 @@ function renderAkuntansi() {
   const badgeJurnal = document.getElementById('jurnal-count-badge');
   if (badgeJurnal) {
     badgeJurnal.textContent = periodeFilterMode === 'all'
-      ? `${db.jurnal.length} Transaksi Jurnal`
-      : `${jurnalAktif.length} / ${db.jurnal.length} Jurnal`;
+      ? `${semuaJurnal.length} Transaksi Jurnal`
+      : `${jurnalAktif.length} / ${semuaJurnal.length} Jurnal`;
   }
 
   if (jurnalTbody) {
@@ -590,8 +687,8 @@ function renderAkuntansi() {
     } else {
       jurnalAktif.forEach((j, idx) => {
         const ref = j.noBukti || `JV-${String(jurnalAktif.length - idx).padStart(3, '0')}`;
-        j.entries.forEach((ent, eIdx) => {
-          const isKredit = ent.kredit > 0;
+        (j.entries || []).forEach((ent, eIdx) => {
+          const isKredit = (Number(ent.kredit) || 0) > 0;
           jurnalTbody.innerHTML += `
           <tr>
             <td style="font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; white-space: nowrap;">
@@ -604,8 +701,8 @@ function renderAkuntansi() {
               <strong style="color: ${isKredit ? 'var(--text-secondary)' : 'var(--text-main)'};">${escAkunHtml(ent.akun)}</strong>
               ${eIdx === 0 ? `<div style="font-size: 0.76rem; color: var(--primary); margin-top: 2px;">${escAkunHtml(j.keterangan)}</div>` : ''}
             </td>
-            <td class="text-right">${ent.debit > 0 ? formatRp(ent.debit) : '-'}</td>
-            <td class="text-right">${ent.kredit > 0 ? formatRp(ent.kredit) : '-'}</td>
+            <td class="text-right">${(Number(ent.debit) || 0) > 0 ? formatRp(ent.debit) : '-'}</td>
+            <td class="text-right">${(Number(ent.kredit) || 0) > 0 ? formatRp(ent.kredit) : '-'}</td>
           </tr>
          `;
         });
@@ -614,29 +711,34 @@ function renderAkuntansi() {
   }
 
   // 2. Hitung Total Akun (periode untuk Laba Rugi, kumulatif untuk Neraca)
-  const nilaiPersediaan = db.bahan.reduce((sum, b) => sum + (b.stok * b.hargaSatuan), 0);
+  const nilaiPersediaan = semuaBahan.reduce((sum, b) => sum + ((Number(b.stok) || 0) * (Number(b.hargaSatuan) || 0)), 0);
   const daftarPenjualan = penjualanAktif.map((p, idx) => parseTransaksiPenjualan(p, idx));
   const totalOmzet = daftarPenjualan.reduce((sum, p) => sum + p.omzet, 0);
   const totalHPP = daftarPenjualan.reduce((sum, p) => sum + p.hpp, 0);
   const labaKotor = totalOmzet - totalHPP;
-  const totalBebanOps = bebanAktif.reduce((sum, b) => sum + b.nominal, 0);
+  const totalBebanOps = bebanAktif.reduce((sum, b) => sum + (Number(b.nominal) || 0), 0);
   const labaBersih = labaKotor - totalBebanOps;
   const marginPersen = totalOmzet > 0 ? ((labaKotor / totalOmzet) * 100).toFixed(1) : '0.0';
 
-  const semuaPenjualan = (db.penjualan || []).map((p, idx) => parseTransaksiPenjualan(p, idx));
+  const semuaPenjualan = semuaPenjualanRaw.map((p, idx) => parseTransaksiPenjualan(p, idx));
   const omzetKumulatif = semuaPenjualan.reduce((sum, p) => sum + p.omzet, 0);
   const hppKumulatif = semuaPenjualan.reduce((sum, p) => sum + p.hpp, 0);
-  const bebanKumulatif = (db.bebanOperasional || []).reduce((sum, b) => sum + b.nominal, 0);
+  const bebanKumulatif = semuaBeban.reduce((sum, b) => sum + (Number(b.nominal) || 0), 0);
   const labaBersihKumulatif = (omzetKumulatif - hppKumulatif) - bebanKumulatif;
 
+  let persediaanBarangJadi = 0;
   let utangBTKL = 0;
   let akrualBOP = 0;
   let modalAwal = 0;
-  (db.jurnal || []).forEach(j => {
-    j.entries.forEach(e => {
-      if (e.akun.startsWith('201')) utangBTKL += (e.kredit - e.debit);
-      if (e.akun.startsWith('202')) akrualBOP += (e.kredit - e.debit);
-      if (e.akun.startsWith('301')) modalAwal += (e.kredit - e.debit);
+  semuaJurnal.forEach(j => {
+    (j.entries || []).forEach(e => {
+      const akun = String(e.akun || '');
+      const deb = Number(e.debit) || 0;
+      const kre = Number(e.kredit) || 0;
+      if (akun.startsWith('103')) persediaanBarangJadi += (deb - kre);
+      if (akun.startsWith('201')) utangBTKL += (kre - deb);
+      if (akun.startsWith('202')) akrualBOP += (kre - deb);
+      if (akun.startsWith('301')) modalAwal += (kre - deb);
     });
   });
 
@@ -648,7 +750,7 @@ function renderAkuntansi() {
 
   setText('dash-kas', formatRp(db.kas));
   setText('dash-persediaan', formatRp(nilaiPersediaan));
-  setText('dash-item-count', `${db.bahan.length} jenis bahan baku`);
+  setText('dash-item-count', `${semuaBahan.length} jenis bahan baku`);
   setText('dash-omzet', formatRp(totalOmzet));
   setText('dash-trx-count', `${penjualanAktif.length} transaksi selesai`);
   setText('dash-laba', formatRp(labaKotor));
@@ -659,7 +761,7 @@ function renderAkuntansi() {
 
   const insightsEl = document.getElementById('dash-insights');
   if (insightsEl) {
-    const totalAset = db.kas + nilaiPersediaan;
+    const totalAset = db.kas + nilaiPersediaan + persediaanBarangJadi;
     const foodCostRatio = totalOmzet > 0 ? Number(((totalHPP / totalOmzet) * 100).toFixed(1)) : 0;
     const targetFC = Number(db.settings?.targetFoodCost) || 35;
     const kasPct = totalAset > 0 ? Math.round((db.kas / totalAset) * 100) : 0;
@@ -682,11 +784,11 @@ function renderAkuntansi() {
     };
 
     const bars = [
-      { key: 'foodCost', icoCls: foodCostRatio <= targetFC ? 'ico-emerald' : 'ico-amber', fillCls: foodCostRatio <= targetFC ? 'fill-green' : 'fill-amber', pct: barW(foodCostRatio), label: `Food Cost (Target ≤ ${targetFC}%)`, val: `${foodCostRatio}%` },
+      { key: 'foodCost', icoCls: foodCostRatio <= targetFC ? 'ico-green' : 'ico-amber', fillCls: foodCostRatio <= targetFC ? 'fill-green' : 'fill-amber', pct: barW(foodCostRatio), label: `Food Cost (Target ≤ ${targetFC}%)`, val: `${foodCostRatio}%` },
       { key: 'beban', icoCls: 'ico-amber', fillCls: 'fill-amber', pct: barW(bebanPct), label: `Beban Operasional (${bebanAktif.length} trx)`, val: formatRp(totalBebanOps) },
       { key: 'kas', icoCls: 'ico-navy', fillCls: 'fill-navy', pct: barW(kasPct), label: `Aset Lancar (Kas ${kasPct}%)`, val: formatRp(totalAset) },
-      { key: 'persediaan', icoCls: 'ico-teal', fillCls: 'fill-teal', pct: barW(stokPct), label: `Persediaan (${db.bahan.length} jenis)`, val: formatRp(nilaiPersediaan) },
-      { key: 'laba', icoCls: labaBersih >= 0 ? 'ico-emerald' : 'ico-rose', fillCls: labaBersih >= 0 ? 'fill-green' : 'fill-amber', pct: barW(Math.max(0, Number(netMarginPct))), label: `Laba Bersih (${netMarginPct}%)`, val: formatRp(labaBersih) }
+      { key: 'persediaan', icoCls: 'ico-teal', fillCls: 'fill-teal', pct: barW(stokPct), label: `Persediaan (${semuaBahan.length} jenis)`, val: formatRp(nilaiPersediaan) },
+      { key: 'laba', icoCls: labaBersih >= 0 ? 'ico-green' : 'ico-amber', fillCls: labaBersih >= 0 ? 'fill-green' : 'fill-amber', pct: barW(Math.max(0, Number(netMarginPct))), label: `Laba Bersih (${netMarginPct}%)`, val: formatRp(labaBersih) }
     ];
 
     insightsEl.innerHTML = bars.map(b => `
@@ -746,7 +848,7 @@ function renderAkuntansi() {
   if (lrTable) {
     const bebanPerAkun = {};
     bebanAktif.forEach(b => {
-      bebanPerAkun[b.kategori] = (bebanPerAkun[b.kategori] || 0) + b.nominal;
+      bebanPerAkun[b.kategori] = (bebanPerAkun[b.kategori] || 0) + (Number(b.nominal) || 0);
     });
 
     const daftarAkunBeban = Object.keys(bebanPerAkun).sort();
@@ -785,7 +887,7 @@ function renderAkuntansi() {
   }
 
   // 7. Render Laporan Neraca (kumulatif agar seimbang)
-  const totalAset = db.kas + nilaiPersediaan;
+  const totalAset = db.kas + nilaiPersediaan + persediaanBarangJadi;
   const totalPasiva = utangBTKL + akrualBOP + modalAwal + labaBersihKumulatif;
 
   const asetTable = document.getElementById('tabel-neraca-aset');
@@ -796,6 +898,7 @@ function renderAkuntansi() {
       <tbody>
         <tr><td>101 - Kas &amp; Setara Kas</td><td class="text-right">${formatRp(db.kas)}</td></tr>
         <tr><td>102 - Persediaan Bahan Baku</td><td class="text-right">${formatRp(nilaiPersediaan)}</td></tr>
+        <tr><td>103 - Persediaan Barang Jadi</td><td class="text-right">${formatRp(persediaanBarangJadi)}</td></tr>
         <tr class="highlight-row"><td><strong>TOTAL ASET (AKTIVA)</strong></td><td class="text-right"><strong>${formatRp(totalAset)}</strong></td></tr>
       </tbody>
     `;
@@ -828,6 +931,7 @@ function renderAkuntansi() {
 }
 
 function renderBukuBesar() {
+  const semuaJurnal = Array.isArray(db.jurnal) ? db.jurnal : [];
   const akunSet = new Set([
     '101 - Kas',
     '102 - Persediaan Bahan Baku',
@@ -835,7 +939,9 @@ function renderBukuBesar() {
     '401 - Pendapatan Penjualan',
     '501 - Harga Pokok Penjualan (HPP)'
   ]);
-  (db.jurnal || []).forEach(j => j.entries.forEach(e => akunSet.add(e.akun)));
+  semuaJurnal.forEach(j => (j.entries || []).forEach(e => {
+    if (e.akun) akunSet.add(e.akun);
+  }));
   const daftarAkun = Array.from(akunSet).sort();
 
   const selectBB = document.getElementById('filter-akun-bb');
@@ -853,19 +959,26 @@ function renderBukuBesar() {
   const filterDipilih = selectBB ? selectBB.value : 'ALL';
   const akunDitampilkan = filterDipilih === 'ALL' ? daftarAkun : [filterDipilih];
   const jurnalKronologis = [...getJurnalTersaring()].reverse();
+  const jurnalSebelumnya = periodeFilterMode === 'all'
+    ? []
+    : [...semuaJurnal].reverse().filter(j => isWaktuSebelumPeriode(j.waktu));
 
   const summaryContainer = document.getElementById('ledger-summary-cards');
   if (summaryContainer) {
-    const nilaiPersediaan = db.bahan.reduce((sum, b) => sum + (b.stok * b.hargaSatuan), 0);
+    const nilaiPersediaan = (db.bahan || []).reduce(
+      (sum, b) => sum + ((Number(b.stok) || 0) * (Number(b.hargaSatuan) || 0)),
+      0
+    );
     const penjualanAktif = getPenjualanTersaring();
     const totalOmzet = penjualanAktif.reduce((sum, p) => sum + (Number(p.omzet ?? p.total ?? p.totalPenjualan) || 0), 0);
     const totalHPP = penjualanAktif.reduce((sum, p) => sum + (Number(p.hpp ?? p.totalHPP) || 0), 0);
+    const suffixPeriode = periodeFilterMode === 'all' ? '' : ' • Periode Aktif';
 
     summaryContainer.innerHTML = `
-      <div class="card kpi-card"><div class="stat-label">101 - Kas</div><div class="stat-value text-primary" style="font-size:1.3rem;">${formatRp(db.kas)}</div><div class="kpi-footer">Saldo Normal Debit</div></div>
-      <div class="card kpi-card"><div class="stat-label">102 - Persediaan</div><div class="stat-value text-warning" style="font-size:1.3rem;">${formatRp(nilaiPersediaan)}</div><div class="kpi-footer">Saldo Normal Debit</div></div>
-      <div class="card kpi-card"><div class="stat-label">401 - Pendapatan</div><div class="stat-value text-success" style="font-size:1.3rem;">${formatRp(totalOmzet)}</div><div class="kpi-footer">Saldo Normal Kredit</div></div>
-      <div class="card kpi-card"><div class="stat-label">501 - Beban Pokok (HPP)</div><div class="stat-value" style="font-size:1.3rem;">${formatRp(totalHPP)}</div><div class="kpi-footer">Saldo Normal Debit</div></div>
+      <div class="card kpi-card"><div class="stat-label">101 - Kas</div><div class="stat-value text-primary" style="font-size:1.3rem;">${formatRp(db.kas)}</div><div class="kpi-footer">Saldo Saat Ini (Debit)</div></div>
+      <div class="card kpi-card"><div class="stat-label">102 - Persediaan</div><div class="stat-value text-warning" style="font-size:1.3rem;">${formatRp(nilaiPersediaan)}</div><div class="kpi-footer">Saldo Saat Ini (Debit)</div></div>
+      <div class="card kpi-card"><div class="stat-label">401 - Pendapatan</div><div class="stat-value text-success" style="font-size:1.3rem;">${formatRp(totalOmzet)}</div><div class="kpi-footer">Saldo Normal Kredit${suffixPeriode}</div></div>
+      <div class="card kpi-card"><div class="stat-label">501 - Beban Pokok (HPP)</div><div class="stat-value" style="font-size:1.3rem;">${formatRp(totalHPP)}</div><div class="kpi-footer">Saldo Normal Debit${suffixPeriode}</div></div>
     `;
   }
 
@@ -877,27 +990,55 @@ function renderBukuBesar() {
     const [kodeAkun, ...namaParts] = akun.split(' - ');
     const namaAkun = namaParts.join(' - ') || akun;
     const isSaldoNormalDebit = kodeAkun.startsWith('1') || kodeAkun.startsWith('5') || kodeAkun.startsWith('6');
+    const isAkunRiil = kodeAkun.startsWith('1') || kodeAkun.startsWith('2') || kodeAkun.startsWith('3');
 
-    let saldoBerjalan = 0;
+    let saldoAwal = 0;
+    if (periodeFilterMode !== 'all' && isAkunRiil) {
+      jurnalSebelumnya.forEach(j => {
+        (j.entries || []).forEach(ent => {
+          if (ent.akun === akun) {
+            const deb = Number(ent.debit) || 0;
+            const kre = Number(ent.kredit) || 0;
+            saldoAwal += isSaldoNormalDebit ? (deb - kre) : (kre - deb);
+          }
+        });
+      });
+    }
+
+    let saldoBerjalan = saldoAwal;
     let totalDebit = 0;
     let totalKredit = 0;
     const barisMutasi = [];
 
     jurnalKronologis.forEach((j, idx) => {
       const ref = j.noBukti || `JV-${String(idx + 1).padStart(3, '0')}`;
-      j.entries.forEach(ent => {
+      (j.entries || []).forEach(ent => {
         if (ent.akun === akun) {
-          totalDebit += ent.debit;
-          totalKredit += ent.kredit;
-          saldoBerjalan += isSaldoNormalDebit ? (ent.debit - ent.kredit) : (ent.kredit - ent.debit);
-          barisMutasi.push({ ref, waktu: j.waktu, keterangan: j.keterangan, debit: ent.debit, kredit: ent.kredit, saldo: saldoBerjalan });
+          const deb = Number(ent.debit) || 0;
+          const kre = Number(ent.kredit) || 0;
+          totalDebit += deb;
+          totalKredit += kre;
+          saldoBerjalan += isSaldoNormalDebit ? (deb - kre) : (kre - deb);
+          barisMutasi.push({ ref, waktu: j.waktu, keterangan: j.keterangan, debit: deb, kredit: kre, saldo: saldoBerjalan });
         }
       });
     });
 
-    if (filterDipilih === 'ALL' && barisMutasi.length === 0) return;
+    const tampilSaldoAwal = periodeFilterMode !== 'all' && isAkunRiil && Math.abs(saldoAwal) >= 0.01;
+    if (filterDipilih === 'ALL' && barisMutasi.length === 0 && !tampilSaldoAwal) return;
 
-    const rowsHTML = barisMutasi.length > 0
+    const saldoAwalRowHTML = tampilSaldoAwal
+      ? `<tr class="ledger-opening-row">
+          <td class="ledger-col-date"><span class="ledger-ref">SA</span></td>
+          <td class="ledger-col-date"><span class="ledger-time">Sebelum periode</span></td>
+          <td><strong>Saldo Awal Periode</strong></td>
+          <td class="text-right">-</td>
+          <td class="text-right">-</td>
+          <td class="text-right ledger-saldo-cell"><strong>${formatRp(saldoAwal)}</strong></td>
+        </tr>`
+      : '';
+
+    const mutasiRowsHTML = barisMutasi.length > 0
       ? barisMutasi.map((m, i) => `
           <tr class="${i === barisMutasi.length - 1 ? 'ledger-last-row' : ''}">
             <td class="ledger-col-date"><span class="ledger-ref">${escAkunHtml(m.ref)}</span></td>
@@ -908,7 +1049,7 @@ function renderBukuBesar() {
             <td class="text-right ledger-saldo-cell"><strong>${formatRp(m.saldo)}</strong></td>
           </tr>
         `).join('')
-      : `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 18px;">Belum ada mutasi transaksi pada akun ini.</td></tr>`;
+      : `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 18px;">${tampilSaldoAwal ? 'Tidak ada mutasi baru pada periode ini.' : 'Belum ada mutasi transaksi pada akun ini.'}</td></tr>`;
 
     html += `
       <div class="ledger-account-card">
@@ -933,10 +1074,10 @@ function renderBukuBesar() {
               <th class="text-right">Saldo (Rp)</th>
             </tr>
           </thead>
-          <tbody>${rowsHTML}</tbody>
+          <tbody>${saldoAwalRowHTML}${mutasiRowsHTML}</tbody>
           <tfoot>
             <tr class="ledger-footer-row">
-              <td colspan="3">Total Mutasi &amp; Saldo Akhir Akun ${escAkunHtml(kodeAkun)}</td>
+              <td colspan="3">Total Mutasi${periodeFilterMode !== 'all' ? ' Periode' : ''} &amp; Saldo Akhir Akun ${escAkunHtml(kodeAkun)}</td>
               <td class="text-right">${formatRp(totalDebit)}</td>
               <td class="text-right">${formatRp(totalKredit)}</td>
               <td class="text-right ledger-final-pill">${formatRp(saldoBerjalan)}</td>
@@ -998,10 +1139,10 @@ function renderFinanceChart() {
 
 function exportJurnalCSV() {
   const esc = str => `"${String(str ?? '').replace(/"/g, '""')}"`;
-  let csv = 'No Bukti,Waktu,Keterangan,Akun,Debit,Kredit\n';
+  let csv = '\uFEFFNo Bukti,Waktu,Keterangan,Akun,Debit,Kredit\n';
   getJurnalTersaring().forEach(j => {
-    j.entries.forEach(e => {
-      csv += `${esc(j.noBukti || '')},${esc(j.waktu)},${esc(j.keterangan)},${esc(e.akun)},${e.debit},${e.kredit}\n`;
+    (j.entries || []).forEach(e => {
+      csv += `${esc(j.noBukti || '')},${esc(j.waktu)},${esc(j.keterangan)},${esc(e.akun)},${Number(e.debit) || 0},${Number(e.kredit) || 0}\n`;
     });
   });
 
@@ -1113,5 +1254,46 @@ function injectTemplateCetakKorporat() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  renderAllModules();
+  if (typeof renderAllModules === 'function') renderAllModules();
 });
+
+function renderAuditLog() {
+  const tbody = document.getElementById('tabel-auditlog');
+  if (!tbody) return;
+
+  const filterRole = document.getElementById('filter-audit-role')?.value || 'ALL';
+  const list = (db.auditLog || []).filter(l => filterRole === 'ALL' || l.role === filterRole);
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:18px;">Belum ada aktivitas tercatat.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(l => {
+    const badgeCls = l.severity === 'danger' ? 'badge-danger' : (l.severity === 'warning' ? 'badge-warning' : 'badge-blue');
+    return `
+      <tr>
+        <td style="white-space:nowrap; font-size:0.78rem; color:var(--text-muted);">${escAkunHtml(l.waktu)}</td>
+        <td><strong>${escAkunHtml(l.roleLabel)}</strong><div style="font-size:0.74rem; color:var(--text-muted);">${escAkunHtml(l.user)}</div></td>
+        <td>${escAkunHtml(l.modul)}</td>
+        <td><span class="badge ${badgeCls}">${escAkunHtml(l.aksi)}</span></td>
+        <td style="font-size:0.82rem;">${escAkunHtml(l.detail)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function exportAuditLogCSV() {
+  const esc = str => `"${String(str ?? '').replace(/"/g, '""')}"`;
+  let csv = '\uFEFFWaktu,Divisi,User,Modul,Aksi,Detail\n';
+  (db.auditLog || []).forEach(l => {
+    csv += `${esc(l.waktu)},${esc(l.roleLabel)},${esc(l.user)},${esc(l.modul)},${esc(l.aksi)},${esc(l.detail)}\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Audit_Log_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
