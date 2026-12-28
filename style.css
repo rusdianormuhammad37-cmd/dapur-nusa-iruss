@@ -4913,3 +4913,166 @@ input[type="number"].input-locked::-webkit-inner-spin-button {
   background: var(--danger-light);
   color: var(--text-secondary);
 }
+
+/* Sembunyikan kop cetak di layar normal */
+.lhpp-print-header,
+.lhpp-print-footer {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  /* Sembunyikan navigasi, banner, tombol aksi, dan section lain */
+  aside,
+  .sidebar,
+  #role-banner,
+  #toast-container,
+  .modal-overlay,
+  .dash-header .quick-actions,
+  #laporan-hpp .card:has(#lhpp-search),
+  section.section:not(#laporan-hpp) {
+    display: none !important;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  #laporan-hpp.section {
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  /* Kop laporan resmi saat cetak */
+  .lhpp-print-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2.5px solid #0c4d5f;
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+  }
+
+  .lhpp-print-header h1 {
+    margin: 0;
+    font-size: 16pt;
+    color: #0c4d5f;
+  }
+
+  .lhpp-print-header p {
+    margin: 2px 0 0;
+    font-size: 9pt;
+    color: #475569;
+  }
+
+  .lhpp-print-meta {
+    text-align: right;
+    font-size: 8.5pt;
+    color: #334155;
+  }
+
+  /* 4 KPI sejajar rapi */
+  #laporan-hpp .grid-4 {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+  }
+
+  #laporan-hpp .card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    padding: 10px 12px !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  #laporan-hpp .card .subtitle {
+    display: block !important;
+    font-size: 8pt !important;
+    color: #64748b !important;
+    margin-bottom: 4px;
+  }
+
+  /* Tabel bersih & tidak terpotong */
+  .table-scroll {
+    overflow: visible !important;
+  }
+
+  #laporan-hpp table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 8.5pt !important;
+  }
+
+  #laporan-hpp th {
+    background: #0f254f !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    padding: 7px 8px !important;
+    border: 1px solid #0f254f !important;
+  }
+
+  #laporan-hpp td {
+    padding: 6px 8px !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+
+  #laporan-hpp tfoot td {
+    background: #f1f5f9 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-weight: 700 !important;
+  }
+
+  #laporan-hpp .badge {
+    display: inline-block !important;
+    border: 1px solid #94a3b8 !important;
+    padding: 1px 6px !important;
+    border-radius: 999px !important;
+    font-size: 7.5pt !important;
+    color: #0f172a !important;
+    background: #f8fafc !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .lhpp-print-footer {
+    display: flex !important;
+    justify-content: space-between;
+    margin-top: 22px;
+    font-size: 8.5pt;
+    color: #334155;
+    break-inside: avoid;
+  }
+
+  .lhpp-sign-box {
+    text-align: center;
+    min-width: 170px;
+  }
+
+  .lhpp-sign-line {
+    margin-top: 44px;
+    border-top: 1px solid #334155;
+    padding-top: 4px;
+    font-weight: 600;
+  }
+}
