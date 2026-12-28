@@ -90,6 +90,7 @@ function isiAkunAppDemo() {
 }
 
 function tampilkanStepLogin(step) {
+  document.documentElement.classList.remove('has-active-session');
   const loginScreen = document.getElementById('login-screen');
   if (loginScreen) loginScreen.style.display = 'flex';
   if (step !== 3) tutupModalKodeBagian();
@@ -166,11 +167,14 @@ async function prosesLoginApp(e) {
 
   // Lengkapi profil otomatis jika sebelumnya tertahan verifikasi email saat daftar
   if (!prof) {
-    await window.sbClient.from('profiles').upsert({
+    const { error: upsertProfErr } = await window.sbClient.from('profiles').upsert({
       id: data.user.id,
       username: metaUsername,
       nama: metaNama
     });
+    if (upsertProfErr) {
+      console.error('[Supabase] Gagal melengkapi profil:', upsertProfErr);
+    }
     prof = { username: metaUsername, nama: metaNama };
   }
 
@@ -381,9 +385,14 @@ async function simpanPerusahaanBaru(e) {
     const dataBaru = buatDataKosongPerusahaan(namaUsaha, jenisUsaha, alamatUsaha, modalAwal);
 
     if (isSupabaseMode()) {
-      const { data: { user } } = await window.sbClient.auth.getUser();
-      if (!user) {
-        showNotif('Sesi login server tidak ditemukan. Silakan masuk ulang.', 'error', 'Sesi Berakhir');
+      const { data: authData, error: authErr } = await window.sbClient.auth.getUser();
+      const user = authData?.user;
+      if (authErr || !user) {
+        showNotif(
+          authErr?.message || 'Sesi login server tidak ditemukan. Silakan masuk ulang.',
+          'error',
+          'Sesi Berakhir'
+        );
         return;
       }
 
@@ -439,6 +448,16 @@ async function simpanPerusahaanBaru(e) {
           'warning',
           'Perlu Cek RLS'
         );
+      } else if (errSaveDb || errSetPin) {
+        const detailErr = [
+          errSaveDb ? `save_company_db: ${errSaveDb.message}` : '',
+          errSetPin ? `set_company_role_codes: ${errSetPin.message}` : ''
+        ].filter(Boolean).join(' | ');
+        showNotif(
+          `Usaha "${namaUsaha}" dibuat, tetapi sinkronisasi awal gagal (${detailErr}).`,
+          'warning',
+          'Sinkronisasi Awal Gagal'
+        );
       } else {
         showNotif(`Perusahaan "${namaUsaha}" berhasil dibuat di server.`, 'success', 'Perusahaan Baru Siap');
       }
@@ -463,6 +482,10 @@ async function simpanPerusahaanBaru(e) {
       renderDaftarPerusahaan();
       showNotif(`Perusahaan "${namaUsaha}" berhasil ditambahkan.`, 'success', 'Perusahaan Baru Siap');
     }
+    
+  } catch (err) {
+    console.error('[Supabase] Gagal simpanPerusahaanBaru:', err);
+    showNotif(err?.message || 'Terjadi gangguan jaringan saat membuat usaha baru.', 'error', 'Gagal Menyimpan');
   } finally {
     _sedangSimpanPerusahaan = false;
     if (submitBtn) {
@@ -507,6 +530,9 @@ function hapusPerusahaan(companyId, event) {
         saveAppCompanies(sisa);
       }
 
+      if (activeCompanyId === companyId) {
+        activeCompanyId = null;
+      }
       if (session.companyId === companyId) {
         session.companyId = null;
         session.role = null;
@@ -648,7 +674,10 @@ async function submitKodeBagian(e) {
 async function terapkanSesiLengkap(session, skipCloudReload = false) {
   const co = getCompanyById(session.companyId);
   const bagian = daftarBagian[session.role];
-  if (!co || !bagian) return;
+  if (!co || !bagian) {
+    tampilkanStepLogin(1);
+    return;
+  }
 
   if (isSupabaseMode()) {
     if (!skipCloudReload) {
@@ -678,6 +707,7 @@ async function terapkanSesiLengkap(session, skipCloudReload = false) {
 
   gantiPeran(bagian.role);
   renderAllModules();
+  document.documentElement.classList.remove('has-active-session');
 }
 
 async function kembaliKePilihPerusahaan() {
@@ -686,21 +716,31 @@ async function kembaliKePilihPerusahaan() {
     tampilkanStepLogin(1);
     return;
   }
-  if (isSupabaseMode()) {
-    await flushSyncSupabase();
-    await muatCompaniesDariSupabase();
+  try {
+    if (isSupabaseMode()) {
+      await flushSyncSupabase();
+      await muatCompaniesDariSupabase();
+    }
+    bukaStepPerusahaan(session.appUser);
+  } catch (err) {
+    console.error('[Supabase] Gagal kembaliKePilihPerusahaan:', err);
+    showNotif('Gagal menyinkronkan data sebelum pindah halaman.', 'error', 'Koneksi Bermasalah');
   }
-  bukaStepPerusahaan(session.appUser);
 }
 
 async function bukaGantiPerusahaan() {
   const session = getSession();
   if (!session?.appUser) return;
-  if (isSupabaseMode()) {
-    await flushSyncSupabase();
-    await muatCompaniesDariSupabase();
+  try {
+    if (isSupabaseMode()) {
+      await flushSyncSupabase();
+      await muatCompaniesDariSupabase();
+    }
+    bukaStepPerusahaan(session.appUser);
+  } catch (err) {
+    console.error('[Supabase] Gagal bukaGantiPerusahaan:', err);
+    showNotif('Gagal memuat daftar perusahaan dari server.', 'error', 'Koneksi Bermasalah');
   }
-  bukaStepPerusahaan(session.appUser);
 }
 
 async function bukaGantiBagian() {
@@ -709,13 +749,18 @@ async function bukaGantiBagian() {
     tampilkanStepLogin(1);
     return;
   }
-  if (isSupabaseMode()) {
-    await flushSyncSupabase();
-    if (!getCompanyById(session.companyId)) {
-      await muatCompaniesDariSupabase();
+  try {
+    if (isSupabaseMode()) {
+      await flushSyncSupabase();
+      if (!getCompanyById(session.companyId)) {
+        await muatCompaniesDariSupabase();
+      }
     }
+    await pilihPerusahaan(session.companyId);
+  } catch (err) {
+    console.error('[Supabase] Gagal bukaGantiBagian:', err);
+    showNotif('Gagal membuka pilihan bagian.', 'error', 'Koneksi Bermasalah');
   }
-  await pilihPerusahaan(session.companyId);
 }
 
 async function bersihkanSesiDanKeluar() {
@@ -759,35 +804,40 @@ function prosesLogout() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const session = getSession();
-  if (!session?.appUser) {
-    tampilkanStepLogin(1);
-    return;
-  }
-
-  if (isSupabaseMode()) {
-    const { data: { user }, error } = await window.sbClient.auth.getUser();
-    if (error || !user) {
-      sessionStorage.removeItem(APP_SESSION_KEY);
+  try {
+    const session = getSession();
+    if (!session?.appUser) {
       tampilkanStepLogin(1);
       return;
     }
-    if (session.appUser.id !== user.id) {
-      session.appUser.id = user.id;
-      saveSession(session);
+
+    if (isSupabaseMode()) {
+      const { data: { user }, error } = await window.sbClient.auth.getUser();
+      if (error || !user) {
+        sessionStorage.removeItem(APP_SESSION_KEY);
+        tampilkanStepLogin(1);
+        return;
+      }
+      if (session.appUser.id !== user.id) {
+        session.appUser.id = user.id;
+        saveSession(session);
+      }
+      await muatCompaniesDariSupabase();
     }
-    await muatCompaniesDariSupabase();
-  }
 
-  if (!session.companyId || !getCompanyById(session.companyId)) {
-    bukaStepPerusahaan(session.appUser);
-    return;
-  }
+    if (!session.companyId || !getCompanyById(session.companyId)) {
+      bukaStepPerusahaan(session.appUser);
+      return;
+    }
 
-  if (!session.role || !daftarBagian[session.role]) {
-    await pilihPerusahaan(session.companyId);
-    return;
-  }
+    if (!session.role || !daftarBagian[session.role]) {
+      await pilihPerusahaan(session.companyId);
+      return;
+    }
 
-  await terapkanSesiLengkap(session);
+    await terapkanSesiLengkap(session);
+  } catch (err) {
+    console.error('[Auth] Gagal memulihkan sesi:', err);
+    tampilkanStepLogin(1);
+  }
 });

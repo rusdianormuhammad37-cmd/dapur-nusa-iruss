@@ -35,14 +35,15 @@ function gpxNotif(msg, type = 'info', title = 'Informasi') {
 }
 
 function gpxCatatAudit(aksi, detail, level = 'info') {
+  // Contoh penyesuaian di dalam eksporMarginCSV() jika catatAuditLog menerima 4 argumen
   if (typeof catatAuditLog === 'function') {
     catatAuditLog(
-        'Ekspor Margin Menu',
-        'Dashboard & Grafik',
-        `Mengekspor CSV ringkasan margin (${rows.length} menu)`,
-        'info'
+      'Ekspor Margin Menu',
+      'Dashboard & Grafik',
+      `Ekspor ${rows.length} baris margin menu ke CSV`,
+      'info'
     );
- }
+  }
 }
 
 function gpxNamaUsaha() {
@@ -608,8 +609,10 @@ function gpxDrawCanvas() {
   if (emptyEl) emptyEl.hidden = true;
 
   const rect = canvas.getBoundingClientRect();
-  const width = Math.max(260, Math.round(rect.width));
-  const height = Math.max(200, Math.round(rect.height));
+  if (rect.width < 10 || rect.height < 10) return;
+
+  const width = Math.round(rect.width);
+  const height = Math.round(rect.height);
   const dpr = Math.min(2.5, window.devicePixelRatio || 1);
 
   if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
@@ -1043,10 +1046,21 @@ function gpxPasangEventCanvas() {
     if (wrap && !wrap.contains(e.target)) tutupMenuEksporGrafik();
   });
 
-  window.addEventListener('resize', () => {
+ window.addEventListener('resize', () => {
     clearTimeout(window.__gpxResizeTimer);
     window.__gpxResizeTimer = setTimeout(gpxDrawCanvas, 120);
   });
+
+  const wrap = document.getElementById('gpx-canvas-wrap');
+  if (wrap && typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(entries => {
+      const cr = entries[0]?.contentRect;
+      if (cr && cr.width >= 10 && cr.height >= 10) {
+        requestAnimationFrame(gpxDrawCanvas);
+      }
+    });
+    ro.observe(wrap);
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2031,7 +2045,12 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('load', pasangGlobalHook);
 })();
 
-const hppRincianState = { menuId: null, btkl: [], bop: [] };
+const hppRincianState = { menuId: null, btkl: [], bop: [], dirty: false };
+
+function tandaiBtklBopDiubah() {
+  hppRincianState.dirty = true;
+  sinkronPreviewBtklBop();
+}
 
 function hppAngka(val) {
   const n = Number(val);
@@ -2132,6 +2151,7 @@ function pilihMenuBtklBop(menuId) {
       }))
     : [];
 
+  hppRincianState.dirty = false;
   renderBarisBtklHpp();
   renderBarisBopHpp();
   sinkronPreviewBtklBop();
@@ -2173,15 +2193,15 @@ function renderBarisBtklHpp() {
       <tr>
         <td>
           <input type="text" placeholder="Posisi (misal: Pekerja produksi 1)" value="${mgxEsc(row.nama)}"
-            oninput="hppRincianState.btkl[${i}].nama=this.value" />
+            oninput="hppRincianState.btkl[${i}].nama=this.value;hppRincianState.dirty=true" />
         </td>
         <td>
           <input type="number" class="btklbop-num-input btklbop-center" min="1" step="1" placeholder="Org" value="${row.jumlah}"
-            oninput="hppRincianState.btkl[${i}].jumlah=hppAngka(this.value)||1;updateSubtotalBtklRow(${i});sinkronPreviewBtklBop()" />
+            oninput="hppRincianState.btkl[${i}].jumlah=hppAngka(this.value)||1;updateSubtotalBtklRow(${i});tandaiBtklBopDiubah()" />
         </td>
         <td>
           <input type="number" class="btklbop-num-input text-right" min="0" step="100" placeholder="Upah/org" value="${row.upah}"
-            oninput="hppRincianState.btkl[${i}].upah=hppAngka(this.value);updateSubtotalBtklRow(${i});sinkronPreviewBtklBop()" />
+            oninput="hppRincianState.btkl[${i}].upah=hppAngka(this.value);updateSubtotalBtklRow(${i});tandaiBtklBopDiubah()" />
         </td>
         <td class="text-right btklbop-subtotal-cell" id="btkl-subtotal-${i}">${mgxFormatRp(subtotal)}</td>
         <td class="btklbop-center">
@@ -2218,11 +2238,11 @@ function renderBarisBopHpp() {
     <tr>
       <td>
         <input type="text" placeholder="Keterangan (misal: Gas LPG / Listrik)" value="${mgxEsc(row.nama)}"
-          oninput="hppRincianState.bop[${i}].nama=this.value" />
+          oninput="hppRincianState.bop[${i}].nama=this.value;hppRincianState.dirty=true" />
       </td>
       <td>
         <input type="number" class="btklbop-num-input text-right" min="0" step="100" placeholder="Biaya/batch" value="${row.nilai}"
-          oninput="hppRincianState.bop[${i}].nilai=hppAngka(this.value);sinkronPreviewBtklBop()" />
+          oninput="hppRincianState.bop[${i}].nilai=hppAngka(this.value);tandaiBtklBopDiubah()"/>
       </td>
       <td class="btklbop-center">
         <button type="button" class="hpp-dyn-del" onclick="hapusBarisBopHpp(${i})" title="Hapus">✕</button>
@@ -2310,6 +2330,27 @@ function simpanRincianBtklBop(silent = false) {
   }
 
   if (typeof saveDB === 'function') saveDB();
+  if (typeof renderMarginOtomatis === 'function') renderMarginOtomatis();
+  m.btklBopDiatur = true;
+  hppRincianState.dirty = false;
+  hppRincianState.btkl = btklListBersih.map(({ nama, jumlah, upah }) => ({ nama, jumlah, upah }));
+  hppRincianState.bop = bopListBersih.map(({ nama, nilai }) => ({ nama, nilai }));
+  renderBarisBtklHpp();
+  renderBarisBopHpp();
+  sinkronPreviewBtklBop();
+
+  if (typeof catatAuditLog === 'function' && !silent) {
+    catatAuditLog(
+      'Simpan BTKL & BOP',
+      'Input BTKL & BOP',
+      `Menyimpan BTKL (${mgxFormatRp(btklPerPorsi)}/porsi) & BOP (${mgxFormatRp(bopPerPorsi)}/porsi) untuk "${m.nama}" (batch ${porsi} porsi)`,
+      'success'
+    );
+  }
+
+  if (typeof hitungUlangSemuaHPP === 'function') hitungUlangSemuaHPP();
+  if (typeof saveDB === 'function') saveDB();
+  if (typeof renderKalkulasiHPP === 'function') renderKalkulasiHPP();
   if (typeof renderMarginOtomatis === 'function') renderMarginOtomatis();
   renderTabelBtklBop();
 

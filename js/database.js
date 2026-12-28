@@ -397,9 +397,35 @@ function formatRp(angka) {
   return nilai < 0 ? `-Rp\u00A0${abs}` : `Rp\u00A0${abs}`;
 }
 
+function getDirtyDbKey(companyId = activeCompanyId) {
+  return companyId ? `umkmDB_dirty_${companyId}` : 'umkmDB_dirty_default';
+}
+
+function tandaiDbDirty(companyId = activeCompanyId) {
+  if (!companyId) return;
+  localStorage.setItem(getDirtyDbKey(companyId), `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+}
+
+function hapusDbDirty(companyId = activeCompanyId) {
+  if (!companyId) return;
+  localStorage.removeItem(getDirtyDbKey(companyId));
+}
+
+function isDbDirty(companyId = activeCompanyId) {
+  if (!companyId) return false;
+  return Boolean(localStorage.getItem(getDirtyDbKey(companyId)));
+}
+
 function saveDB() {
   localStorage.setItem(getActiveDbKey(), JSON.stringify(db));
-  renderAllModules();
+  if (isSupabaseMode() && activeCompanyId) {
+    tandaiDbDirty(activeCompanyId);
+  }
+  try {
+    renderAllModules();
+  } catch (err) {
+    console.error('[UI] Error saat renderAllModules:', err);
+  }
   if (typeof jadwalkanSyncSupabase === 'function') {
     jadwalkanSyncSupabase();
   }
@@ -409,11 +435,23 @@ function switchTab(tabId, btn) {
   const target = document.getElementById(tabId);
   if (!target) return;
 
+  const sectionAktif = document.querySelector('.section.active');
+  if (
+    sectionAktif?.id === 'biayaproduksi' &&
+    tabId !== 'biayaproduksi' &&
+    typeof simpanRincianBtklBop === 'function' &&
+    typeof hppRincianState !== 'undefined' &&
+    hppRincianState.dirty === true
+  ) {
+    simpanRincianBtklBop(true);
+  }
+
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('#main-nav button').forEach(b => b.classList.remove('active'));
   target.classList.add('active');
-  if (btn) btn.classList.add('active');
-
+  if (tabId === 'dashboard' && typeof renderGrafikOmzetPremium === 'function') {
+    requestAnimationFrame(() => renderGrafikOmzetPremium());
+  }
   if (tabId === 'hpp' && typeof renderKalkulasiHPP === 'function') {
     renderKalkulasiHPP();
   }
@@ -921,6 +959,18 @@ async function loadCompanyDBFromSupabase(companyId) {
   if (!co) return false;
 
   activeCompanyId = co.id;
+
+  // Jika masih ada perubahan lokal yang belum sukses tersinkron ke server,
+  // pertahankan cache lokal dan kirim ulang ke Supabase.
+  if (isDbDirty(co.id) && localStorage.getItem(co.dbKey)) {
+    const ok = loadCompanyDB(co.id);
+    if (typeof showNotif === 'function') {
+      showNotif('Perubahan lokal yang belum tersinkron dipulihkan dan sedang dikirim ulang ke server.', 'warning', 'Sinkronisasi Ulang');
+    }
+    syncCompanyDBToSupabase();
+    return ok;
+  }
+
   const { data, error } = await window.sbClient.rpc('load_company_db', {
     p_company_id: co.id
   });
@@ -928,6 +978,11 @@ async function loadCompanyDBFromSupabase(companyId) {
   if (error) {
     console.error('[Supabase] Gagal memuat DB perusahaan:', error);
     showNotif('Gagal mengambil data terbaru dari server. Menampilkan cache lokal.', 'warning', 'Sinkronisasi Tertunda');
+    return loadCompanyDB(companyId);
+  }
+
+  if (!data || typeof data !== 'object') {
+    console.warn('[Supabase] load_company_db kosong, memakai cache lokal.');
     return loadCompanyDB(companyId);
   }
 
@@ -939,8 +994,15 @@ async function loadCompanyDBFromSupabase(companyId) {
 
 async function syncCompanyDBToSupabase() {
   if (!isSupabaseMode() || !activeCompanyId) return;
-  const { data: { session } } = await window.sbClient.auth.getSession();
-  if (!session) return;
+  const targetCompanyId = activeCompanyId;
+  const { data: { session }, error: sessErr } = await window.sbClient.auth.getSession();
+  if (sessErr || !session) {
+    console.warn('[Supabase] Sync dilewati karena sesi auth tidak aktif:', sessErr);
+    if (typeof showNotif === 'function') {
+      showNotif('Sesi server tidak aktif, data hanya tersimpan di browser ini. Silakan login ulang.', 'warning', 'Sesi Cloud Berakhir');
+    }
+    return;
+  }
 
   if (_sbSyncInFlight) {
     _sbSyncPending = true;
@@ -948,6 +1010,7 @@ async function syncCompanyDBToSupabase() {
   }
 
   _sbSyncInFlight = true;
+  const dirtySebelumKirim = localStorage.getItem(getDirtyDbKey(targetCompanyId));
   try {
     const payload = { ...db };
     if (payload.settings) {
@@ -956,13 +1019,21 @@ async function syncCompanyDBToSupabase() {
     }
 
     const { error } = await window.sbClient.rpc('save_company_db', {
-      p_company_id: activeCompanyId,
+      p_company_id: targetCompanyId,
       p_payload: payload
     });
     if (error) {
       console.error('[Supabase] Gagal sync DB:', error);
       showNotif(`Data lokal aman, tetapi gagal sinkron ke server: ${error.message}`, 'warning', 'Sync Cloud Gagal');
+    } else if (
+      !_sbSyncPending &&
+      localStorage.getItem(getDirtyDbKey(targetCompanyId)) === dirtySebelumKirim
+    ) {
+      hapusDbDirty(targetCompanyId);
     }
+  } catch (err) {
+    console.error('[Supabase] Error jaringan saat sync DB:', err);
+    showNotif('Koneksi ke server terputus. Perubahan tetap diamankan di browser ini.', 'warning', 'Sync Cloud Tertunda');
   } finally {
     _sbSyncInFlight = false;
     if (_sbSyncPending) {
@@ -982,15 +1053,19 @@ async function flushSyncSupabase() {
 
 function jadwalkanSyncSupabase() {
   if (!isSupabaseMode() || !activeCompanyId) return;
-  clearTimeout(_sbSyncTimer);
-  _sbSyncTimer = setTimeout(() => {
-    syncCompanyDBToSupabase();
-  }, 450);
+  if (_sbSyncTimer) {
+    clearTimeout(_sbSyncTimer);
+    _sbSyncTimer = null;
+  }
+  syncCompanyDBToSupabase();
 }
 
 window.addEventListener('beforeunload', () => {
   if (_sbSyncTimer) {
     clearTimeout(_sbSyncTimer);
+    _sbSyncTimer = null;
+  }
+  if (isDbDirty(activeCompanyId)) {
     syncCompanyDBToSupabase();
   }
 });

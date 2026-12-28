@@ -762,7 +762,7 @@ function updateLabelSatuanResep() {
 
 function pakaiHargaRekomendasi() {
   if (isPeranOperasional()) return;
-  pakaiHargaRekomendasiHpp();
+  if (typeof pakaiHargaRekomendasiHpp === 'function') pakaiHargaRekomendasiHpp();
 }
 
 function tambahItemResep() {
@@ -821,8 +821,8 @@ function editMenu(menuId) {
   if (!m) return;
 
   if (isPeranAkuntansi()) {
-    bukaHalamanHpp(document.getElementById('nav-resep'));
-    pilihMenuUntukHpp(menuId);
+    if (typeof bukaHalamanHpp === 'function') bukaHalamanHpp(document.getElementById('nav-resep'));
+    if (typeof pilihMenuUntukHpp === 'function') pilihMenuUntukHpp(menuId);
     return;
   }
 
@@ -919,7 +919,13 @@ function simpanMenuBaru() {
       nilaiJadi: 0,
       statusBiaya: 'belum_dinilai',
       resepDiubahOps: false,
-      resepDiubahGudang: false
+      resepDiubahGudang: false,
+      statusBiaya: 'belum_dinilai',
+      resepDiubahOps: false,
+      resepDiubahGudang: false,
+      btklList: [],
+      bopList: [],
+      btklBopDiatur: false
     });
 
     if (typeof catatAuditLog === 'function') {
@@ -1586,8 +1592,8 @@ function batalEditHpp() {
 }
 
 function hitungPreviewHpp() {
-  const idVal = parseInt(document.getElementById('hpp-menu-id')?.value, 10);
-  const m = db.menu.find(item => item.id === idVal);
+  const idVal = document.getElementById('hpp-menu-id')?.value;
+  const m = db.menu.find(item => String(item.id) === String(idVal));
   if (!m) return;
 
   const setText = (id, val) => {
@@ -1670,8 +1676,8 @@ function hitungPreviewHpp() {
 }
 
 function pakaiHargaRekomendasiHpp() {
-  const idVal = parseInt(document.getElementById('hpp-menu-id')?.value, 10);
-  const m = db.menu.find(item => item.id === idVal);
+  const idVal = document.getElementById('hpp-menu-id')?.value;
+  const m = db.menu.find(item => String(item.id) === String(idVal));
   if (!m) return;
 
   const { btkl, bop } = getBiayaKonversiMenu(m);
@@ -1695,11 +1701,12 @@ function pakaiHargaRekomendasiHpp() {
 }
 
 function simpanKalkulasiHpp() {
-  const idVal = parseInt(document.getElementById('hpp-menu-id')?.value, 10);
-  const idx = db.menu.findIndex(m => m.id === idVal);
+  const idVal = document.getElementById('hpp-menu-id')?.value;
+  const idx = db.menu.findIndex(item => String(item.id) === String(idVal));
   if (idx === -1) return;
 
   const m = db.menu[idx];
+
   const { btkl, bop } = getBiayaKonversiMenu(m);
   const qtyProd = Math.max(1, parseInt(document.getElementById('hpp-jumlah-produksi')?.value, 10) || 1);
   const hargaJual = parseFloat(document.getElementById('hpp-harga-jual')?.value) || 0;
