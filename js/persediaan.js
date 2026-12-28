@@ -1498,7 +1498,14 @@ function pilihMenuUntukHpp(menuId) {
     if (el) el.style.display = show ? mode : 'none';
   };
 
-  const belumPernahDinilai = m.statusBiaya === 'belum_dinilai' && (Number(m.btkl) || 0) === 0 && (Number(m.bop) || 0) === 0;
+  const punyaRincian =
+    (Array.isArray(m.btklList) && m.btklList.length > 0) ||
+    (Array.isArray(m.bopList) && m.bopList.length > 0);
+  const belumPernahDinilai =
+    !punyaRincian &&
+    m.statusBiaya === 'belum_dinilai' &&
+    (Number(m.btkl) || 0) === 0 &&
+    (Number(m.bop) || 0) === 0;
   setVal('hpp-menu-id', m.id);
   setVal('hpp-menu-nama', m.nama);
   setVal('hpp-btkl', belumPernahDinilai ? (db.settings?.defaultBtkl ?? 2000) : (m.btkl ?? 0));

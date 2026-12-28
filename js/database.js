@@ -224,7 +224,11 @@ function normalisasiDB(parsed, fallbackNama = 'Warung Nusa Iruss', fallbackJenis
       nilaiJadi: Math.max(0, Number(m.nilaiJadi) || 0),
       statusBiaya: m.statusBiaya || (hargaJual > 0 ? 'final' : 'belum_dinilai'),
       resepDiubahOps: Boolean(m.resepDiubahOps),
-      resepDiubahGudang: Boolean(m.resepDiubahGudang)
+      resepDiubahGudang: Boolean(m.resepDiubahGudang),
+      btkl: Math.max(0, Number(m.btkl) || 0),
+      bop: Math.max(0, Number(m.bop) || 0),
+      btklList: Array.isArray(m.btklList) ? m.btklList : [],
+      bopList: Array.isArray(m.bopList) ? m.bopList : [],
     };
   });
 
@@ -373,6 +377,9 @@ function switchTab(tabId, btn) {
 
   if (tabId === 'hpp' && typeof renderKalkulasiHPP === 'function') {
     renderKalkulasiHPP();
+  }
+  if (tabId === 'biayaproduksi' && typeof renderHalamanBtklBop === 'function') {
+    renderHalamanBtklBop();
   }
 }
 
@@ -587,6 +594,7 @@ function restoreDatabaseJSON(event) {
 function renderAllModules() {
   if (typeof renderPersediaan === 'function') renderPersediaan();
   if (typeof renderKalkulasiHPP === 'function') renderKalkulasiHPP();
+  if (typeof renderTabelBtklBop === 'function') renderTabelBtklBop();
   if (typeof renderKasirMenu === 'function') renderKasirMenu();
   if (typeof renderAkuntansi === 'function') renderAkuntansi();
 }

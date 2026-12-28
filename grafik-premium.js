@@ -1187,6 +1187,95 @@ function mgxKumpulkanPenjualanPerMenu() {
   return map;
 }
 
+function mgxAmbilRincianBiaya(m, totalHpp, bahanList) {
+  // 1. BBB (Bahan Baku)
+  const rawResep = Array.isArray(m.resep) ? m.resep
+    : Array.isArray(m.komposisi) ? m.komposisi
+    : Array.isArray(m.bbbList) ? m.bbbList : [];
+
+  const bbbItems = rawResep.map(it => {
+    const qty = Number(it.qty ?? it.jumlah ?? it.takaran ?? 0);
+    const bahan = bahanList.find(b =>
+      (it.idBahan && (b.id === it.idBahan || b.idBahan === it.idBahan)) ||
+      (it.nama && mgxNormalisasiNama(b.nama || b.name) === mgxNormalisasiNama(it.nama))
+    );
+    const nama = it.nama || bahan?.nama || bahan?.name || 'Bahan baku';
+    const satuan = it.satuan || bahan?.satuan || 'unit';
+    const hargaSat = Number(it.hargaSatuan ?? it.harga ?? bahan?.hargaSatuan ?? bahan?.hargaBeli ?? bahan?.harga ?? 0);
+    const subtotal = Number(it.subtotal ?? (qty * hargaSat)) || 0;
+    return {
+      nama,
+      detail: `${qty} ${satuan} × ${mgxFormatRp(hargaSat)}`,
+      nilai: Math.round(subtotal)
+    };
+  }).filter(x => x.nilai > 0 || x.nama);
+
+  const porsiBatch = Math.max(1, Number(m.porsiProduksi ?? m.jumlahProduksi ?? 1) || 1);
+
+  // 2. BTKL (Tenaga Kerja Langsung)
+  const rawBtkl = Array.isArray(m.btklList) ? m.btklList
+    : Array.isArray(m.tenagaKerjaList) ? m.tenagaKerjaList : [];
+
+  const btklItems = rawBtkl.map(t => {
+    const jml = Number(t.jumlah ?? t.pegawai ?? t.orang ?? 1) || 1;
+    const upah = Number(t.upah ?? t.nominal ?? t.tarif ?? 0) || 0;
+    const nama = t.nama || t.posisi || t.peran || 'Pegawai Dapur';
+    const subtotalBatch = Number(t.subtotal ?? (jml * upah)) || 0;
+    return {
+      nama,
+      detail: porsiBatch > 1
+        ? `${jml} pegawai × ${mgxFormatRp(upah)} ÷ ${porsiBatch} porsi`
+        : `${jml} pegawai × ${mgxFormatRp(upah)}`,
+      nilai: Math.round(subtotalBatch / porsiBatch)
+    };
+  });
+
+  if (btklItems.length === 0 && (Number(m.btkl) > 0 || Number(m.btklUpahPerPegawai) > 0)) {
+    const jml = Number(m.btklPegawai ?? m.btklJumlahPegawai ?? m.jumlahPegawai ?? 1) || 1;
+    const upah = Number(m.btklUpahPerPegawai ?? m.upahPerPegawai ?? m.btkl ?? 0) || 0;
+    btklItems.push({
+      nama: 'Tenaga Kerja Langsung',
+      detail: porsiBatch > 1
+        ? `${jml} pegawai × ${mgxFormatRp(upah)} ÷ ${porsiBatch} porsi`
+        : `${jml} pegawai × ${mgxFormatRp(upah)}`,
+      nilai: Number(m.btkl) > 0 ? Math.round(Number(m.btkl)) : Math.round((jml * upah) / porsiBatch)
+    });
+  }
+
+  // 3. BOP (Biaya Overhead Pabrik)
+  const rawBop = Array.isArray(m.bopList) ? m.bopList
+    : Array.isArray(m.overheadList) ? m.overheadList : [];
+
+  const bopItems = rawBop.map(o => {
+    const nilaiBatch = Number(o.nilai ?? o.nominal ?? o.biaya ?? 0) || 0;
+    return {
+      nama: o.nama || o.keterangan || 'Biaya Overhead',
+      detail: porsiBatch > 1
+        ? `Batch ${mgxFormatRp(nilaiBatch)} ÷ ${porsiBatch} porsi`
+        : (o.keterangan || o.satuan || 'Per batch / porsi'),
+      nilai: Math.round(nilaiBatch / porsiBatch)
+    };
+  });
+
+  if (bopItems.length === 0 && Number(m.bop) > 0) {
+    bopItems.push({
+      nama: 'Overhead Produksi',
+      detail: 'Gas, listrik, air & kemasan',
+      nilai: Math.round(Number(m.bop))
+    });
+  }
+
+  const sum = arr => arr.reduce((s, x) => s + (Number(x.nilai) || 0), 0);
+  return {
+    bbb: sum(bbbItems) || Number(m.bbb || 0),
+    btkl: sum(btklItems) || Number(m.btkl || 0),
+    bop: sum(bopItems) || Number(m.bop || 0),
+    bbbItems,
+    btklItems,
+    bopItems
+  };
+}
+
 function mgxAmbilSemuaMenu() {
   if (typeof db === 'undefined' || !db) return { rows: [], fromSalesFallback: false };
 
@@ -1233,7 +1322,8 @@ function mgxAmbilSemuaMenu() {
           harga,
           hpp,
           qtyTerjual: stat.qty,
-          omzetTrx: stat.omzet > 0 ? stat.omzet : stat.qty * harga
+          omzetTrx: stat.omzet > 0 ? stat.omzet : stat.qty * harga,
+          ...mgxAmbilRincianBiaya(m, hpp, bahanList)
         };
       });
   } else if (salesMap.size > 0) {
@@ -1464,9 +1554,54 @@ function renderMarginOtomatis(manualRefresh = false) {
             <div class="mgx-detail-cell"><span>Laba / Porsi</span><strong>${mgxFormatRp(r.laba)}</strong></div>
             <div class="mgx-detail-cell"><span>Estimasi Omzet</span><strong>${mgxFormatRp(r.omzetTrx)}</strong></div>
           </div>
+          <div class="mgx-bd-grid">
+            <div class="mgx-bd-card bbb">
+                <div class="mgx-bd-title">
+                <span>BBB (Bahan Baku)</span>
+                <span class="mgx-bd-total">${mgxFormatRp(r.bbb)}</span>
+                </div>
+                ${r.bbbItems && r.bbbItems.length
+                ? `<ul class="mgx-bd-list">${r.bbbItems.map(it => `
+                    <li class="mgx-bd-row">
+                        <span class="mgx-bd-name">${mgxEsc(it.nama)}<small>${mgxEsc(it.detail)}</small></span>
+                        <span class="mgx-bd-val">${mgxFormatRp(it.nilai)}</span>
+                    </li>`).join('')}</ul>`
+                : `<div class="mgx-bd-empty">Belum ada rincian bahan baku di resep.</div>`
+                }
+            </div>
+
+            <div class="mgx-bd-card btkl">
+                <div class="mgx-bd-title">
+                <span>BTKL (Tenaga Kerja)</span>
+                <span class="mgx-bd-total">${mgxFormatRp(r.btkl)}</span>
+                </div>
+                ${r.btklItems && r.btklItems.length
+                ? `<ul class="mgx-bd-list">${r.btklItems.map(it => `
+                    <li class="mgx-bd-row">
+                        <span class="mgx-bd-name">${mgxEsc(it.nama)}<small>${mgxEsc(it.detail)}</small></span>
+                        <span class="mgx-bd-val">${mgxFormatRp(it.nilai)}</span>
+                    </li>`).join('')}</ul>`
+                : `<div class="mgx-bd-empty">Belum ada data jumlah pegawai &amp; upah.</div>`
+                }
+            </div>
+
+            <div class="mgx-bd-card bop">
+                <div class="mgx-bd-title">
+                <span>BOP (Overhead)</span>
+                <span class="mgx-bd-total">${mgxFormatRp(r.bop)}</span>
+                </div>
+                ${r.bopItems && r.bopItems.length
+                ? `<ul class="mgx-bd-list">${r.bopItems.map(it => `
+                    <li class="mgx-bd-row">
+                        <span class="mgx-bd-name">${mgxEsc(it.nama)}<small>${mgxEsc(it.detail)}</small></span>
+                        <span class="mgx-bd-val">${mgxFormatRp(it.nilai)}</span>
+                    </li>`).join('')}</ul>`
+                : `<div class="mgx-bd-empty">Belum ada rincian gas, listrik, atau kemasan.</div>`
+                }
+            </div>
+          </div>
           <div class="mgx-advice ${r.status}">${mgxBangunSaran(r)}</div>
         </div>
-      </div>
     `;
   }).join('');
 
@@ -1887,3 +2022,335 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('DOMContentLoaded', pasangGlobalHook);
   window.addEventListener('load', pasangGlobalHook);
 })();
+
+const hppRincianState = { menuId: null, btkl: [], bop: [] };
+
+function hppAngka(val) {
+  const n = Number(val);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function getBatchPorsiHpp() {
+  const el = document.getElementById('btklbop-jumlah-produksi');
+  return Math.max(1, parseInt(el?.value || '1', 10) || 1);
+}
+
+function getMenuAktifBtklBop() {
+  if (typeof db === 'undefined' || !Array.isArray(db.menu) || !db.menu.length) return null;
+  const selVal = document.getElementById('btklbop-menu-select')?.value;
+  const idCari = selVal || hppRincianState.menuId;
+  return db.menu.find(m => String(m.id) === String(idCari)) || null;
+}
+
+function bukaHalamanBiayaProduksi(btn, menuId = null) {
+  const targetBtn = btn || document.getElementById('nav-biayaproduksi');
+  if (typeof switchTab === 'function') switchTab('biayaproduksi', targetBtn);
+  renderHalamanBtklBop(menuId);
+}
+
+function bukaBtklBopDariHpp() {
+  const idMenu = document.getElementById('hpp-menu-id')?.value || null;
+  bukaHalamanBiayaProduksi(document.getElementById('nav-biayaproduksi'), idMenu);
+}
+
+function bukaHppDariBtklBop() {
+  const menuAktif = getMenuAktifBtklBop();
+  if (menuAktif) {
+    simpanRincianBtklBop(true);
+  }
+  if (typeof bukaHalamanHpp === 'function') {
+    bukaHalamanHpp(document.getElementById('nav-resep'));
+  }
+  if (menuAktif && typeof pilihMenuUntukHpp === 'function') {
+    pilihMenuUntukHpp(menuAktif.id);
+  }
+}
+
+function renderHalamanBtklBop(preferredMenuId = null) {
+  const sel = document.getElementById('btklbop-menu-select');
+  const menus = (typeof db !== 'undefined' && Array.isArray(db.menu)) ? db.menu : [];
+
+  if (sel) {
+    if (!menus.length) {
+      sel.innerHTML = `<option value="">-- Belum ada menu --</option>`;
+      hppRincianState.menuId = null;
+      hppRincianState.btkl = [];
+      hppRincianState.bop = [];
+      renderBarisBtklHpp();
+      renderBarisBopHpp();
+      sinkronPreviewBtklBop();
+      renderTabelBtklBop();
+      return;
+    }
+
+    sel.innerHTML = menus.map(m => {
+      const tag = m.statusBiaya === 'belum_dinilai' ? ' (Belum Dinilai)' : '';
+      return `<option value="${mgxEsc(m.id)}">${mgxEsc(m.nama)}${tag}</option>`;
+    }).join('');
+
+    const targetId = preferredMenuId ?? hppRincianState.menuId ?? menus[0].id;
+    const valid = menus.find(m => String(m.id) === String(targetId)) || menus[0];
+    sel.value = String(valid.id);
+    pilihMenuBtklBop(valid.id);
+  }
+
+  renderTabelBtklBop();
+}
+
+function pilihMenuBtklBop(menuId) {
+  const menus = (typeof db !== 'undefined' && Array.isArray(db.menu)) ? db.menu : [];
+  const m = menus.find(item => String(item.id) === String(menuId));
+  if (!m) return;
+
+  hppRincianState.menuId = m.id;
+  const sel = document.getElementById('btklbop-menu-select');
+  if (sel && sel.value !== String(m.id)) sel.value = String(m.id);
+
+  const porsiEl = document.getElementById('btklbop-jumlah-produksi');
+  if (porsiEl) porsiEl.value = Math.max(1, parseInt(m.jumlahProduksi || m.porsiProduksi || 1, 10) || 1);
+
+  hppRincianState.btkl = Array.isArray(m.btklList)
+    ? m.btklList.map(t => ({
+        nama: t.nama || t.posisi || '',
+        jumlah: hppAngka(t.jumlah ?? t.pegawai ?? 1) || 1,
+        upah: hppAngka(t.upah ?? t.nominal ?? 0)
+      }))
+    : [];
+
+  hppRincianState.bop = Array.isArray(m.bopList)
+    ? m.bopList.map(o => ({
+        nama: o.nama || o.keterangan || '',
+        nilai: hppAngka(o.nilai ?? o.nominal ?? o.biaya ?? 0)
+      }))
+    : [];
+
+  renderBarisBtklHpp();
+  renderBarisBopHpp();
+  sinkronPreviewBtklBop();
+}
+
+function tambahBarisBtklHpp(item = null) {
+  hppRincianState.btkl.push({
+    nama: item?.nama || item?.posisi || '',
+    jumlah: hppAngka(item?.jumlah ?? item?.pegawai ?? 1) || 1,
+    upah: hppAngka(item?.upah ?? item?.nominal ?? 0)
+  });
+  renderBarisBtklHpp();
+  sinkronPreviewBtklBop();
+}
+
+function hapusBarisBtklHpp(idx) {
+  hppRincianState.btkl.splice(idx, 1);
+  renderBarisBtklHpp();
+  sinkronPreviewBtklBop();
+}
+
+function updateSubtotalBtklRow(idx) {
+  const row = hppRincianState.btkl[idx];
+  const cell = document.getElementById(`btkl-subtotal-${idx}`);
+  if (!row || !cell) return;
+  cell.textContent = mgxFormatRp(hppAngka(row.jumlah) * hppAngka(row.upah));
+}
+
+function renderBarisBtklHpp() {
+  const wrap = document.getElementById('hpp-btkl-rows');
+  if (!wrap) return;
+  if (!hppRincianState.btkl.length) {
+    wrap.innerHTML = `<tr><td colspan="5" class="btklbop-empty-cell">Belum ada baris pegawai. Klik <strong>+ Pegawai</strong> untuk menambahkan.</td></tr>`;
+    return;
+  }
+  wrap.innerHTML = hppRincianState.btkl.map((row, i) => {
+    const subtotal = hppAngka(row.jumlah) * hppAngka(row.upah);
+    return `
+      <tr>
+        <td>
+          <input type="text" placeholder="Posisi (misal: Pekerja produksi 1)" value="${mgxEsc(row.nama)}"
+            oninput="hppRincianState.btkl[${i}].nama=this.value" />
+        </td>
+        <td>
+          <input type="number" class="btklbop-num-input btklbop-center" min="1" step="1" placeholder="Org" value="${row.jumlah}"
+            oninput="hppRincianState.btkl[${i}].jumlah=hppAngka(this.value)||1;updateSubtotalBtklRow(${i});sinkronPreviewBtklBop()" />
+        </td>
+        <td>
+          <input type="number" class="btklbop-num-input text-right" min="0" step="100" placeholder="Upah/org" value="${row.upah}"
+            oninput="hppRincianState.btkl[${i}].upah=hppAngka(this.value);updateSubtotalBtklRow(${i});sinkronPreviewBtklBop()" />
+        </td>
+        <td class="text-right btklbop-subtotal-cell" id="btkl-subtotal-${i}">${mgxFormatRp(subtotal)}</td>
+        <td class="btklbop-center">
+          <button type="button" class="hpp-dyn-del" onclick="hapusBarisBtklHpp(${i})" title="Hapus">✕</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function tambahBarisBopHpp(item = null) {
+  hppRincianState.bop.push({
+    nama: item?.nama || item?.keterangan || '',
+    nilai: hppAngka(item?.nilai ?? item?.nominal ?? item?.biaya ?? 0)
+  });
+  renderBarisBopHpp();
+  sinkronPreviewBtklBop();
+}
+
+function hapusBarisBopHpp(idx) {
+  hppRincianState.bop.splice(idx, 1);
+  renderBarisBopHpp();
+  sinkronPreviewBtklBop();
+}
+
+function renderBarisBopHpp() {
+  const wrap = document.getElementById('hpp-bop-rows');
+  if (!wrap) return;
+  if (!hppRincianState.bop.length) {
+    wrap.innerHTML = `<tr><td colspan="3" class="btklbop-empty-cell">Belum ada baris BOP. Klik <strong>+ Biaya BOP</strong> untuk menambahkan.</td></tr>`;
+    return;
+  }
+  wrap.innerHTML = hppRincianState.bop.map((row, i) => `
+    <tr>
+      <td>
+        <input type="text" placeholder="Keterangan (misal: Gas LPG / Listrik)" value="${mgxEsc(row.nama)}"
+          oninput="hppRincianState.bop[${i}].nama=this.value" />
+      </td>
+      <td>
+        <input type="number" class="btklbop-num-input text-right" min="0" step="100" placeholder="Biaya/batch" value="${row.nilai}"
+          oninput="hppRincianState.bop[${i}].nilai=hppAngka(this.value);sinkronPreviewBtklBop()" />
+      </td>
+      <td class="btklbop-center">
+        <button type="button" class="hpp-dyn-del" onclick="hapusBarisBopHpp(${i})" title="Hapus">✕</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function sinkronTotalBtklKeFormHpp() { sinkronPreviewBtklBop(); }
+function sinkronTotalBopKeFormHpp() { sinkronPreviewBtklBop(); }
+
+function sinkronPreviewBtklBop() {
+  const porsi = getBatchPorsiHpp();
+  const totalBtklBatch = hppRincianState.btkl.reduce((s, r) => s + (hppAngka(r.jumlah) * hppAngka(r.upah)), 0);
+  const totalBopBatch = hppRincianState.bop.reduce((s, r) => s + hppAngka(r.nilai), 0);
+  const btklPorsi = Math.round(totalBtklBatch / porsi);
+  const bopPorsi = Math.round(totalBopBatch / porsi);
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+
+  setTxt('btkl-tfoot-total', mgxFormatRp(totalBtklBatch));
+  setTxt('btkl-tfoot-porsi', `(${mgxFormatRp(btklPorsi)} / porsi)`);
+  setTxt('bop-tfoot-total', mgxFormatRp(totalBopBatch));
+  setTxt('bop-tfoot-porsi', `(${mgxFormatRp(bopPorsi)} / porsi)`);
+
+  setTxt('btklbop-label-porsi', porsi);
+  setTxt('btklbop-total-btkl-batch', mgxFormatRp(totalBtklBatch));
+  setTxt('btklbop-btkl-porsi', `${mgxFormatRp(btklPorsi)} / porsi`);
+  setTxt('btklbop-total-bop-batch', mgxFormatRp(totalBopBatch));
+  setTxt('btklbop-bop-porsi', `${mgxFormatRp(bopPorsi)} / porsi`);
+  setTxt('btklbop-total-konversi-porsi', `${mgxFormatRp(btklPorsi + bopPorsi)} / porsi`);
+  setTxt('btklbop-total-konversi-batch', `Batch (${porsi} porsi): ${mgxFormatRp(totalBtklBatch + totalBopBatch)}`);
+}
+
+function simpanRincianBtklBop(silent = false) {
+  const m = getMenuAktifBtklBop();
+  if (!m) {
+    if (!silent) mgxNotif('Pilih menu terlebih dahulu.', 'warning', 'Menu Belum Dipilih');
+    return false;
+  }
+
+  const porsi = getBatchPorsiHpp();
+  const btklListBersih = hppRincianState.btkl
+    .filter(r => String(r.nama || '').trim() || hppAngka(r.upah) > 0)
+    .map(r => {
+      const jumlah = hppAngka(r.jumlah) || 1;
+      const upah = hppAngka(r.upah);
+      return { nama: String(r.nama || '').trim(), jumlah, upah, subtotal: jumlah * upah };
+    });
+
+  const bopListBersih = hppRincianState.bop
+    .filter(r => String(r.nama || '').trim() || hppAngka(r.nilai) > 0)
+    .map(r => ({ nama: String(r.nama || '').trim(), nilai: hppAngka(r.nilai) }));
+
+  const totalBtklBatch = btklListBersih.reduce((s, r) => s + r.subtotal, 0);
+  const totalBopBatch = bopListBersih.reduce((s, r) => s + r.nilai, 0);
+  const btklPerPorsi = Math.round(totalBtklBatch / porsi);
+  const bopPerPorsi = Math.round(totalBopBatch / porsi);
+  const totalBBB = typeof hitungTotalBBBMenu === 'function' ? hitungTotalBBBMenu(m) : 0;
+
+  m.btklList = btklListBersih;
+  m.bopList = bopListBersih;
+  m.btkl = btklPerPorsi;
+  m.bop = bopPerPorsi;
+  m.jumlahProduksi = porsi;
+  m.porsiProduksi = porsi;
+  m.hpp = totalBBB + btklPerPorsi + bopPerPorsi;
+
+  if (typeof catatAuditLog === 'function' && !silent) {
+    catatAuditLog(
+      'Simpan BTKL & BOP',
+      'Input BTKL & BOP',
+      `Menyimpan BTKL (${mgxFormatRp(btklPerPorsi)}/porsi) & BOP (${mgxFormatRp(bopPerPorsi)}/porsi) untuk "${m.nama}" (batch ${porsi} porsi)`,
+      'success'
+    );
+  }
+
+  if (typeof saveDB === 'function') saveDB();
+  if (typeof renderMarginOtomatis === 'function') renderMarginOtomatis();
+  renderTabelBtklBop();
+
+  if (!silent) {
+    mgxNotif(
+      `BTKL (${mgxFormatRp(btklPerPorsi)}/porsi) dan BOP (${mgxFormatRp(bopPerPorsi)}/porsi) untuk "${m.nama}" berhasil disimpan & disinkronkan ke Kalkulasi HPP.`,
+      'success',
+      'BTKL & BOP Tersimpan'
+    );
+  }
+  return true;
+}
+
+function renderTabelBtklBop() {
+  const tbody = document.getElementById('tabel-btklbop-menu');
+  if (!tbody) return;
+  const menus = (typeof db !== 'undefined' && Array.isArray(db.menu)) ? db.menu : [];
+
+  if (!menus.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada menu dari Bagian Operasional.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = menus.map(m => {
+    const porsi = Math.max(1, parseInt(m.jumlahProduksi || m.porsiProduksi || 1, 10) || 1);
+    const btklPorsi = Math.max(0, Number(m.btkl) || 0);
+    const bopPorsi = Math.max(0, Number(m.bop) || 0);
+    const jmlBtkl = Array.isArray(m.btklList) ? m.btklList.length : 0;
+    const jmlBop = Array.isArray(m.bopList) ? m.bopList.length : 0;
+    const btklBatch = jmlBtkl
+      ? m.btklList.reduce((s, r) => s + ((hppAngka(r.jumlah) || 1) * hppAngka(r.upah)), 0)
+      : btklPorsi * porsi;
+    const bopBatch = jmlBop
+      ? m.bopList.reduce((s, r) => s + hppAngka(r.nilai), 0)
+      : bopPorsi * porsi;
+
+    return `
+      <tr>
+        <td>
+          <strong>${mgxEsc(m.nama)}</strong>
+          <div class="menu-batch-meta">Batch ${porsi} porsi • ${jmlBtkl} BTKL • ${jmlBop} BOP</div>
+        </td>
+        <td class="text-right">
+          <div>${mgxFormatRp(btklPorsi)}<small class="btklbop-subval">/porsi</small></div>
+          <small class="btklbop-subval">Batch ${mgxFormatRp(btklBatch)}</small>
+        </td>
+        <td class="text-right">
+          <div>${mgxFormatRp(bopPorsi)}<small class="btklbop-subval">/porsi</small></div>
+          <small class="btklbop-subval">Batch ${mgxFormatRp(bopBatch)}</small>
+        </td>
+        <td class="text-right"><strong>${mgxFormatRp(btklPorsi + bopPorsi)}</strong></td>
+        <td class="text-right" style="white-space:nowrap;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="pilihMenuBtklBop(${JSON.stringify(m.id).replace(/"/g, '&quot;')})">Atur</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}

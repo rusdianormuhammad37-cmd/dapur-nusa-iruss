@@ -4399,3 +4399,334 @@ body:has(#login-screen[style*="flex"]) {
 .ntf-toast.is-leaving {
   transform: translate3d(0, -16px, 0) scale(0.96);
 }
+
+/* ===== RINCIAN ITEM BBB, BTKL & BOP (.mgx-bd-*) ===== */
+.mgx-bd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.mgx-bd-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mgx-bd-card.bbb  { border-top: 3px solid #0f766e; }
+.mgx-bd-card.btkl { border-top: 3px solid #2563eb; }
+.mgx-bd-card.bop  { border-top: 3px solid #f59e0b; }
+
+.mgx-bd-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.mgx-bd-total {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #0f766e;
+  font-variant-numeric: tabular-nums;
+}
+
+.mgx-bd-card.btkl .mgx-bd-total { color: #2563eb; }
+.mgx-bd-card.bop  .mgx-bd-total { color: #b45309; }
+
+.mgx-bd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mgx-bd-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 5px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 0.71rem;
+  line-height: 1.35;
+}
+
+.mgx-bd-row:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.mgx-bd-name {
+  color: #334155;
+  font-weight: 600;
+}
+
+.mgx-bd-name small {
+  display: block;
+  color: #64748b;
+  font-weight: 500;
+  font-size: 0.66rem;
+}
+
+.mgx-bd-val {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.mgx-bd-empty {
+  font-size: 0.69rem;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+@media (max-width: 780px) {
+  .mgx-bd-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== INPUT DINAMIS BTKL & BOP DI KALKULASI HPP ===== */
+.hpp-sub-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.hpp-sub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.84rem;
+  color: #0f172a;
+}
+
+.hpp-dyn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hpp-dyn-row {
+  display: grid;
+  grid-template-columns: 1.6fr 0.8fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.hpp-dyn-row.bop-row {
+  grid-template-columns: 1.8fr 1.1fr auto;
+}
+
+.hpp-dyn-row input {
+  padding: 7px 9px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.hpp-dyn-del {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .hpp-dyn-row,
+  .hpp-dyn-row.bop-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .hpp-dyn-row input:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+#biayaproduksi .hpp-sub-box {
+  display: block;
+  position: relative;
+  z-index: 2;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  pointer-events: auto;
+}
+
+#biayaproduksi .hpp-sub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+#biayaproduksi .hpp-sub-head button {
+  position: relative;
+  z-index: 3;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.btklbop-top-row {
+  margin: 12px 0 16px;
+}
+
+.btklbop-summary {
+  margin: 14px 0 16px;
+}
+
+.btklbop-subval {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.btklbop-link-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+/* ===== TABEL TERPISAH BTKL & BOP ===== */
+.btklbop-card {
+  margin-bottom: 18px;
+}
+
+.btklbop-card-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.btklbop-table-card .card-header-flex {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.btklbop-table {
+  margin-top: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.btklbop-table-btkl {
+  min-width: 640px;
+}
+
+.btklbop-table-bop {
+  min-width: 440px;
+}
+
+.btklbop-table th {
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.btklbop-table td {
+  padding: 9px 10px;
+}
+
+.btklbop-table tbody input {
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  border-radius: 8px;
+  background-color: #ffffff;
+}
+
+.btklbop-table tbody tr:hover td {
+  background-color: #f8fbfd;
+}
+
+.btklbop-table tfoot td {
+  background-color: var(--bg-subtle);
+  border-top: 2px solid var(--border);
+  border-bottom: none;
+  font-weight: 700;
+  font-size: 0.84rem;
+  color: var(--text-main);
+}
+
+.btklbop-tfoot-sub {
+  font-weight: 500;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-left: 6px;
+}
+
+.btklbop-col-pos { width: auto; }
+.btklbop-col-qty { width: 120px; }
+.btklbop-col-money { width: 185px; }
+.btklbop-col-sub { width: 150px; }
+.btklbop-col-act { width: 68px; }
+
+.btklbop-center {
+  text-align: center;
+}
+
+.btklbop-num-input {
+  font-variant-numeric: tabular-nums;
+}
+
+.btklbop-subtotal-cell {
+  font-weight: 600;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.btklbop-empty-cell {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 18px !important;
+  font-size: 0.82rem;
+}
+
+.btklbop-top-row {
+  margin: 12px 0 4px;
+}
+
+.btklbop-summary {
+  margin: 12px 0 16px;
+}
+
+.btklbop-subval {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 2px;
+}
