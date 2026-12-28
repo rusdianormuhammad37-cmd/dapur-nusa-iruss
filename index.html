@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Warung Nusa Iruss — Enterprise POS &amp; Cost Accounting</title>
-  <link rel="stylesheet" href="style.css?v=22" />
+  <link rel="stylesheet" href="style.css?v=25" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="grafik-premium.css">
 </head>
 <body>
 
@@ -671,27 +672,165 @@
       </div>
 
       <!-- BARIS BAWAH: GRAFIK GARIS LENGKUNG + DAFTAR MENU CEPAT -->
-      <div class="dash-bottom-grid">
-        <div class="card graph-card">
-          <div class="card-header-flex">
+      <div class="card gpx-card" id="grafik-premium-card">
+          <div class="gpx-header">
             <div>
-              <h3>Grafik Omzet vs HPP</h3>
-              <p class="subtitle" style="font-size: 0.78rem;">Tren pendapatan, beban pokok, dan laba kotor per transaksi</p>
+              <h3 class="gpx-title">Grafik Omzet vs HPP</h3>
+              <p class="gpx-subtitle">Tren pendapatan, beban pokok, dan laba kotor untuk pengambilan keputusan</p>
             </div>
-            <span class="badge badge-blue">Per Transaksi</span>
+
+            <div class="gpx-controls">
+              <div class="gpx-segmented" role="tablist" aria-label="Mode Grafik">
+                <button type="button" class="gpx-seg-btn active" data-gpx-mode="transaksi" onclick="setModeGrafikPremium('transaksi')">Transaksi</button>
+                <button type="button" class="gpx-seg-btn" data-gpx-mode="harian" onclick="setModeGrafikPremium('harian')">Harian</button>
+              </div>
+
+              <select id="gpx-limit" class="gpx-select" onchange="renderGrafikOmzetPremium()" title="Rentang data">
+                <option value="8">8 Terakhir</option>
+                <option value="15">15 Terakhir</option>
+                <option value="30">30 Terakhir</option>
+                <option value="0">Semua</option>
+              </select>
+
+              <div class="gpx-export-wrap" id="gpx-export-wrap">
+                <button type="button" class="gpx-export-btn" id="gpx-export-toggle" onclick="toggleMenuEksporGrafik(event)">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span>Ekspor</span>
+                </button>
+
+                <div class="gpx-export-menu" id="gpx-export-menu">
+                  <button type="button" class="gpx-export-item" onclick="eksporGrafikPNG()">
+                    <span class="gpx-export-icon png">PNG</span>
+                    <div>
+                      <strong>Gambar Grafik HD</strong>
+                      <small>Siap presentasi &amp; kirim WA</small>
+                    </div>
+                  </button>
+                  <button type="button" class="gpx-export-item" onclick="eksporGrafikCSV()">
+                    <span class="gpx-export-icon csv">CSV</span>
+                    <div>
+                      <strong>Data Excel (.csv)</strong>
+                      <small>Lengkap omzet, HPP &amp; margin</small>
+                    </div>
+                  </button>
+                  <button type="button" class="gpx-export-item" onclick="eksporGrafikPDF()">
+                    <span class="gpx-export-icon pdf">PDF</span>
+                    <div>
+                      <strong>Cetak Laporan Eksekutif</strong>
+                      <small>Grafik + KPI + tabel ringkas</small>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="chart-container">
-            <canvas id="financeChart"></canvas>
+
+          <div class="gpx-kpi-grid" id="gpx-kpi-grid"></div>
+
+          <div class="gpx-canvas-wrap" id="gpx-canvas-wrap">
+            <canvas id="gpx-canvas" aria-label="Grafik Omzet vs HPP"></canvas>
+            <div class="gpx-tooltip" id="gpx-tooltip" hidden></div>
+            <div class="gpx-empty" id="gpx-empty" hidden>
+              Belum ada data penjualan untuk ditampilkan. Lakukan transaksi di Kasir (POS) terlebih dahulu.
+            </div>
           </div>
+
+          <div class="gpx-legend" id="gpx-legend">
+            <button type="button" class="gpx-legend-btn active" data-gpx-series="omzet" onclick="toggleSeriGrafikPremium('omzet')">
+              <span class="gpx-swatch omzet"></span>
+              <span>Omzet Penjualan</span>
+            </button>
+            <button type="button" class="gpx-legend-btn active" data-gpx-series="hpp" onclick="toggleSeriGrafikPremium('hpp')">
+              <span class="gpx-swatch hpp"></span>
+              <span>Beban Pokok (HPP)</span>
+            </button>
+            <button type="button" class="gpx-legend-btn active" data-gpx-series="laba" onclick="toggleSeriGrafikPremium('laba')">
+              <span class="gpx-swatch laba"></span>
+              <span>Laba Kotor</span>
+            </button>
+          </div>
+
+          <div class="gpx-insight" id="gpx-insight"></div>
         </div>
 
-        <div class="card quicklist-card">
-          <div class="card-header-flex">
-            <h3>Daftar Menu &amp; Akses</h3>
+        <div class="card mgx-card" id="margin-otomatis-card">
+          <div class="mgx-header">
+            <div>
+              <div class="mgx-title-row">
+                <h3 class="mgx-title">Ringkasan Margin Menu</h3>
+                <span class="mgx-count-badge" id="mgx-count-badge">0 menu</span>
+              </div>
+              <p class="mgx-subtitle">Otomatis dari HPP, harga jual &amp; riwayat penjualan</p>
+            </div>
+
+            <div class="mgx-head-actions">
+              <button type="button" class="mgx-icon-btn" onclick="renderMarginOtomatis(true)" title="Muat ulang data margin" aria-label="Muat ulang">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                  <polyline points="21 3 21 9 15 9"/>
+                </svg>
+              </button>
+              <button type="button" class="mgx-csv-btn" onclick="eksporMarginCSV()" title="Unduh tabel margin ke Excel (.csv)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>CSV</span>
+              </button>
+            </div>
           </div>
-          <div id="dash-quick-list" class="quicklist-stack"></div>
+
+          <div class="mgx-kpi-strip" id="mgx-kpi-strip"></div>
+
+          <div class="mgx-toolbar">
+            <div class="mgx-filter-pills" id="mgx-filter-pills">
+              <button type="button" class="mgx-pill active" data-mgx-filter="semua" onclick="setFilterMarginOtomatis('semua')">Semua</button>
+              <button type="button" class="mgx-pill kritis" data-mgx-filter="kritis" onclick="setFilterMarginOtomatis('kritis')">Kritis</button>
+              <button type="button" class="mgx-pill waspada" data-mgx-filter="waspada" onclick="setFilterMarginOtomatis('waspada')">Waspada</button>
+              <button type="button" class="mgx-pill sehat" data-mgx-filter="sehat" onclick="setFilterMarginOtomatis('sehat')">Sehat</button>
+            </div>
+
+            <div class="mgx-toolbar-right">
+              <input type="search" id="mgx-search" class="mgx-search" placeholder="Cari menu..." oninput="renderMarginOtomatis()" aria-label="Cari menu" />
+              <select id="mgx-sort" class="mgx-select" onchange="renderMarginOtomatis()" aria-label="Urutkan menu">
+                <option value="margin_asc">Margin Terendah</option>
+                <option value="margin_desc">Margin Tertinggi</option>
+                <option value="laba_desc">Laba Terbesar</option>
+                <option value="qty_desc">Paling Laku</option>
+                <option value="harga_desc">Harga Tertinggi</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mgx-list" id="mgx-list"></div>
+
+          <div class="mgx-source-note" id="mgx-source-note" hidden></div>
+
+          <div class="mgx-shortcuts">
+            <button type="button" class="mgx-shortcut-btn" onclick="mgxBukaShortcut('persediaan')">
+              <span class="mgx-sc-icon green">PB</span>
+              <span class="mgx-sc-text">
+                <strong>Persediaan Bahan</strong>
+                <small id="mgx-bahan-count">0 jenis bahan baku</small>
+              </span>
+              <span class="mgx-sc-arrow">Buka &rarr;</span>
+            </button>
+
+            <button type="button" class="mgx-shortcut-btn" onclick="mgxBukaShortcut('labarugi')">
+              <span class="mgx-sc-icon amber">LR</span>
+              <span class="mgx-sc-text">
+                <strong>Laporan Laba Rugi</strong>
+                <small>Format SAK EMKM</small>
+              </span>
+              <span class="mgx-sc-arrow">Cek &rarr;</span>
+            </button>
+          </div>
         </div>
-      </div>
 
       <!-- TABEL DETAIL TRANSAKSI (BISA DIBUKA SAAT DIBUTUHKAN) -->
       <details class="card dash-table-details">
@@ -1533,6 +1672,7 @@
   <script src="js/auth.js"></script>
   <script src="js/persediaan.js"></script>
   <script src="js/kasir.js"></script>
+  <script src="grafik-premium.js"></script>
   <script src="js/akuntansi.js"></script>
 </body>
 </html>

@@ -371,9 +371,14 @@ function prosesBayar() {
   if (bayarEl) bayarEl.value = '';
 
   if (typeof catatAuditLog === 'function') {
-    catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+    catatAuditLog(
+      'Transaksi Kasir',
+      'Kasir (POS)',
+      `Penjualan ${noBukti}: ${daftarItemStr} • Total ${formatRp(totalPenjualan)} (HPP ${formatRp(totalHPP)})`,
+      'success'
+    );
   }
-  
+
   saveDB();
   showNotif(`Transaksi ${noBukti} berhasil diposting ke Jurnal Umum.`, 'success', 'Penjualan Berhasil');
 }

@@ -213,9 +213,9 @@ function tambahBahan(e) {
       catatan,
       bahanId: existing ? existing.id : null
     });
- 
+
     if (typeof catatAuditLog === 'function') {
-      catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+      catatAuditLog('Ajukan LPB', 'Persediaan', `Mengajukan ${noBukti} untuk "${nama}" (${stok} ${satuan})`, 'info');
     }
 
     e.target.reset();
@@ -256,6 +256,10 @@ function tambahBahan(e) {
 
   hitungUlangSemuaHPP();
   catatJurnalPembelian(nama, stok, satuan, totalHarga);
+
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Beli Bahan', 'Persediaan', `Membeli "${nama}" (${stok} ${satuan}) senilai ${formatRp(totalHarga)}`, 'success');
+  }
 
   e.target.reset();
   previewHargaSatuanBahan();
@@ -353,7 +357,7 @@ function simpanEditBahan(e) {
     });
 
     if (typeof catatAuditLog === 'function') {
-      catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+      catatAuditLog('Ajukan Opname', 'Persediaan', `Mengajukan ${noBukti} untuk "${b.nama}" (${b.stok} -> ${stokBaru} ${b.satuan})`, 'warning');
     }
 
     tutupModalEditBahan();
@@ -385,6 +389,10 @@ function simpanEditBahan(e) {
 
     if (Math.abs(selisih) > 0.01 && typeof catatJurnalPenyesuaianPersediaan === 'function') {
       catatJurnalPenyesuaianPersediaan(b.nama, selisih, 'Koreksi Nilai Satuan Bahan');
+    }
+
+    if (typeof catatAuditLog === 'function') {
+      catatAuditLog('Koreksi Nilai Bahan', 'Persediaan', `Mengubah harga "${b.nama}" dari ${formatRp(hargaLama)} ke ${formatRp(hargaBaru)}/${b.satuan}`, 'warning');
     }
 
     hitungUlangSemuaHPP();
@@ -438,6 +446,10 @@ function simpanEditBahan(e) {
     catatJurnalPenyesuaianPersediaan(b.nama, selisih, 'Koreksi Data Bahan Baku');
   }
 
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Edit Bahan', 'Persediaan', `Memperbarui "${namaBaru}" (${stokBaru} ${satuanBaru}, ${formatRp(hargaBaru)}/${satuanBaru})`, 'info');
+  }
+
   hitungUlangSemuaHPP();
   tutupModalEditBahan();
   saveDB();
@@ -488,6 +500,11 @@ function verifikasiMutasiBahan(mutasiId) {
     m.status = 'diposting';
     m.totalHarga = totalHarga;
     m.dipostingPada = new Date().toLocaleString('id-ID');
+
+    if (typeof catatAuditLog === 'function') {
+      catatAuditLog('Posting LPB', 'Persediaan', `Memposting ${m.noBukti} "${m.nama}" (+${m.qty} ${m.satuan}) senilai ${formatRp(totalHarga)}`, 'success');
+    }
+
     saveDB();
     showNotif(`Mutasi ${m.noBukti} telah dinilai dan diposting ke Jurnal Umum.`, 'success', 'Verifikasi Selesai');
     return;
@@ -513,6 +530,12 @@ function verifikasiMutasiBahan(mutasiId) {
     m.status = 'diposting';
     m.selisihNilai = selisihNilai;
     m.dipostingPada = new Date().toLocaleString('id-ID');
+
+    if (typeof catatAuditLog === 'function') {
+      const tandaSelisih = selisihNilai >= 0 ? '+' : '-';
+      catatAuditLog('Posting Opname', 'Persediaan', `Menyetujui ${m.noBukti} "${b.nama}" menjadi ${stokFisik} ${b.satuan} (selisih ${tandaSelisih}${formatRp(Math.abs(selisihNilai))})`, 'warning');
+    }
+
     saveDB();
     showNotif(
       Math.abs(selisihNilai) > 0.01
@@ -535,6 +558,11 @@ function tolakMutasiBahan(mutasiId) {
     () => {
       m.status = 'ditolak';
       m.dipostingPada = new Date().toLocaleString('id-ID');
+
+      if (typeof catatAuditLog === 'function') {
+        catatAuditLog('Tolak Mutasi', 'Persediaan', `Menolak ${m.noBukti} untuk "${m.nama}"`, 'danger');
+      }
+
       saveDB();
       showNotif(`Pengajuan ${m.noBukti} telah ditolak.`, 'warning', 'Pengajuan Ditolak');
     }
@@ -714,9 +742,9 @@ function hapusBahan(id) {
     }
 
     if (typeof catatAuditLog === 'function') {
-     catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+      catatAuditLog('Hapus Bahan', 'Persediaan', `Menghapus bahan "${target.nama}"`, 'danger');
     }
-    
+
     saveDB();
     showNotif('Bahan baku berhasil dihapus dan jurnal penyesuaian tercatat.', 'success', 'Bahan Dihapus');
   });
@@ -870,7 +898,7 @@ function simpanMenuBaru() {
     }
 
     if (typeof catatAuditLog === 'function') {
-      catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+      catatAuditLog('Ubah Resep', 'Menu & Resep', `Mengubah resep menu "${nama}"`, 'info');
     }
 
     batalEditMenu();
@@ -893,6 +921,11 @@ function simpanMenuBaru() {
       resepDiubahOps: false,
       resepDiubahGudang: false
     });
+
+    if (typeof catatAuditLog === 'function') {
+      catatAuditLog('Tambah Menu', 'Menu & Resep', `Menambahkan menu baru "${nama}" (${resepSementara.length} bahan)`, 'success');
+    }
+
     batalEditMenu();
     saveDB();
     updateBadgeNotifHpp();
@@ -928,6 +961,11 @@ function hapusMenu(menuId) {
     db.menu = db.menu.filter(m => m.id !== menuId);
     if (sedangDiedit) batalEditMenu();
     if (sedangDihitungHpp) batalEditHpp();
+
+    if (typeof catatAuditLog === 'function') {
+      catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+    }
+
     saveDB();
     showNotif('Menu berhasil dihapus dari daftar.', 'success', 'Menu Dihapus');
   });
@@ -979,6 +1017,11 @@ function tambahSatuanBaru(e) {
   }
 
   db.satuanList.push({ kode, label });
+
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Tambah Satuan', 'Pengaturan', `Menambahkan satuan "${kode}" (${label})`, 'info');
+  }
+
   e.target.reset();
   saveDB();
   showNotif(`Satuan baru "${label}" berhasil ditambahkan ke pilihan.`, 'success', 'Satuan Ditambahkan');
@@ -992,6 +1035,11 @@ function hapusSatuan(idx) {
   const target = db.satuanList[idx];
   showConfirm('Hapus Satuan?', `Satuan "${target.label}" akan dihapus dari pilihan dropdown.`, () => {
     db.satuanList.splice(idx, 1);
+
+    if (typeof catatAuditLog === 'function') {
+      catatAuditLog('Hapus Satuan', 'Pengaturan', `Menghapus satuan "${target.kode}" (${target.label})`, 'danger');
+    }
+
     saveDB();
     showNotif('Satuan berhasil dihapus.', 'success', 'Satuan Dihapus');
   });
@@ -1045,6 +1093,11 @@ function tambahAkunBaru(e) {
 
   db.akunBebanList.push({ kode, nama });
   db.akunBebanList.sort((a, b) => a.kode.localeCompare(b.kode));
+
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Tambah Akun', 'Pengaturan', `Menambahkan akun beban "${kode} - ${nama}"`, 'info');
+  }
+
   e.target.reset();
   saveDB();
   showNotif(`Akun "${kode} - ${nama}" berhasil ditambahkan ke Jurnal Umum.`, 'success', 'Akun Ditambahkan');
@@ -1058,6 +1111,11 @@ function hapusAkunBeban(idx) {
   const target = db.akunBebanList[idx];
   showConfirm('Hapus Akun Jurnal?', `Akun "${target.kode} - ${target.nama}" akan dihapus dari pilihan input beban.`, () => {
     db.akunBebanList.splice(idx, 1);
+
+    if (typeof catatAuditLog === 'function') {
+      catatAuditLog('Hapus Akun', 'Pengaturan', `Menghapus akun beban "${target.kode} - ${target.nama}"`, 'danger');
+    }
+
     saveDB();
     showNotif('Akun berhasil dihapus.', 'success', 'Akun Dihapus');
   });
@@ -1204,6 +1262,10 @@ function simpanPengaturanUsaha(e) {
     if (bopEl) bopEl.value = db.settings.defaultBop;
   }
 
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Update Pengaturan', 'Pengaturan', `Memperbarui profil usaha "${namaUsaha}" (target food cost ${targetFoodCost}%)`, 'info');
+  }
+
   saveDB();
   if (typeof sinkronMetadataPerusahaanAktif === 'function') sinkronMetadataPerusahaanAktif();
   tutupEditProfilUsaha();
@@ -1227,6 +1289,11 @@ function simpanKodeBagian(e) {
     ...(db.settings || {}),
     roleCodes: { owner, akuntansi, operasional, dapur, kasir }
   };
+
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Ubah Kode Akses', 'Pengaturan', 'Memperbarui kode akses untuk seluruh bagian', 'warning');
+  }
+
   saveDB();
   showNotif('Kode akses untuk seluruh bagian berhasil disimpan.', 'success', 'Kode Diperbarui');
 }
@@ -1662,9 +1729,16 @@ function simpanKalkulasiHpp() {
   };
 
   if (typeof catatAuditLog === 'function') {
-    catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+    catatAuditLog(
+      ikutJurnal ? 'Hitung HPP & Produksi' : 'Simpan HPP',
+      'Kalkulasi HPP',
+      ikutJurnal
+        ? `Menyimpan HPP "${m.nama}" (${formatRp(totalHPP)}/porsi, jual ${formatRp(hargaJual)}) & posting produksi ${qtyProd} porsi`
+        : `Menyimpan HPP "${m.nama}" (${formatRp(totalHPP)}/porsi, jual ${formatRp(hargaJual)})`,
+      'success'
+    );
   }
-  
+
   batalEditHpp();
   saveDB();
   updateBadgeNotifHpp();

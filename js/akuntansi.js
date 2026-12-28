@@ -503,7 +503,12 @@ function catatBebanOperasional(e) {
   });
 
   if (typeof catatAuditLog === 'function') {
-    catatAuditLog('Hapus Menu', 'Menu & Resep', `Menghapus menu "${target.nama}"`, 'danger');
+    catatAuditLog(
+      'Catat Beban',
+      'Jurnal Umum',
+      `Mencatat beban "${kategori}" (${ket}) senilai ${formatRp(nominal)} (${noBukti})`,
+      'warning'
+    );
   }
   
   e.target.reset();
@@ -928,7 +933,9 @@ function renderAkuntansi() {
   }
 
   injectTemplateCetakKorporat();
+  renderAuditLog();
 }
+
 
 function renderBukuBesar() {
   const semuaJurnal = Array.isArray(db.jurnal) ? db.jurnal : [];
@@ -1269,8 +1276,14 @@ function renderAuditLog() {
     return;
   }
 
-  tbody.innerHTML = list.map(l => {
-    const badgeCls = l.severity === 'danger' ? 'badge-danger' : (l.severity === 'warning' ? 'badge-warning' : 'badge-blue');
+ tbody.innerHTML = list.map(l => {
+    const badgeCls = l.severity === 'danger'
+      ? 'badge-danger'
+      : l.severity === 'warning'
+        ? 'badge-warning'
+        : l.severity === 'success'
+          ? 'badge-green'
+          : 'badge-blue';
     return `
       <tr>
         <td style="white-space:nowrap; font-size:0.78rem; color:var(--text-muted);">${escAkunHtml(l.waktu)}</td>
