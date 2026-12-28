@@ -381,11 +381,15 @@ function hitungTotalBBBMenu(menu) {
 function hitungUlangSemuaHPP() {
   if (!Array.isArray(db.menu)) return;
   db.menu.forEach(m => {
-    const bbb = hitungTotalBBBMenu(m);
+    const qtyProd = Math.max(1, Number(m.jumlahProduksi || m.porsiProduksi || 1) || 1);
+    m.jumlahProduksi = qtyProd;
+
+    const totalBBBBatch = hitungTotalBBBMenu(m);
     m.btkl = Math.max(0, Number(m.btkl) || 0);
     m.bop = Math.max(0, Number(m.bop) || 0);
-    m.hpp = bbb + m.btkl + m.bop;
-    if (!m.jumlahProduksi || m.jumlahProduksi < 1) m.jumlahProduksi = 1;
+
+    const totalHPPBatch = totalBBBBatch + m.btkl + m.bop;
+    m.hpp = totalHPPBatch / qtyProd;
   });
 }
 

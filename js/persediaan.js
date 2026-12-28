@@ -1632,14 +1632,15 @@ function hitungPreviewHpp() {
   if (bopEl) bopEl.value = bop;
   const qtyProd = Math.max(1, parseInt(document.getElementById('hpp-jumlah-produksi')?.value, 10) || 1);
 
-  const totalHPP = totalBBB + btkl + bop;
-  const totalHPPBatch = Math.round(totalBBB * qtyProd) + Math.round(btkl * qtyProd) + Math.round(bop * qtyProd);
+  // BBB, BTKL, dan BOP dihitung sebagai total per batch, lalu dibagi qtyProd
+  const totalHPPBatch = Math.round(totalBBB + btkl + bop);
+  const totalHPP = totalHPPBatch / qtyProd;
   const targetFC = (db.settings?.targetFoodCost || 35) / 100;
   const saranHarga = totalHPP > 0 ? Math.ceil((totalHPP / targetFC) / 500) * 500 : 0;
 
-  setText('hpp-preview-bbb', formatRp(totalBBB));
-  setText('hpp-preview-btkl', formatRp(btkl));
-  setText('hpp-preview-bop', formatRp(bop));
+  setText('hpp-preview-bbb', formatRp(totalBBB / qtyProd));
+  setText('hpp-preview-btkl', formatRp(btkl / qtyProd));
+  setText('hpp-preview-bop', formatRp(bop / qtyProd));
   setText('hpp-label-batch-porsi', qtyProd);
   setText('hpp-preview-batch', formatRp(totalHPPBatch));
   setText('hpp-preview-per-porsi', formatRp(totalHPP));
@@ -1686,8 +1687,9 @@ function pakaiHargaRekomendasiHpp() {
     return;
   }
 
+  const qtyProd = Math.max(1, parseInt(document.getElementById('hpp-jumlah-produksi')?.value, 10) || 1);
   const totalBBB = hitungTotalBBBMenu(m);
-  const totalHPP = totalBBB + btkl + bop;
+  const totalHPP = (totalBBB + btkl + bop) / qtyProd;
 
   if (totalHPP <= 0) {
     showNotif('Tambahkan nilai biaya atau pastikan harga bahan baku sudah terisi.', 'warning', 'HPP Masih Rp\u00A00');
@@ -1722,8 +1724,12 @@ function simpanKalkulasiHpp() {
     return;
   }
 
-  const totalBBB = hitungTotalBBBMenu(m);
-  const totalHPP = totalBBB + btkl + bop;
+  // BBB, BTKL, dan BOP diperlakukan sebagai total per batch
+  const totalBBBBatch = Math.round(hitungTotalBBBMenu(m));
+  const totalBTKLBatch = Math.round(btkl);
+  const totalBOPBatch = Math.round(bop);
+  const totalHPPBatch = totalBBBBatch + totalBTKLBatch + totalBOPBatch;
+  const hppPerPorsi = totalHPPBatch / qtyProd;
 
   let stokJadiBaru = Math.max(0, Number(m.stokJadi) || 0);
   let nilaiJadiBaru = Math.max(0, Number(m.nilaiJadi) || 0);
@@ -1738,16 +1744,16 @@ function simpanKalkulasiHpp() {
       return;
     }
 
-    const totalBatchBulat = Math.round(totalBBB * qtyProd) + Math.round(btkl * qtyProd) + Math.round(bop * qtyProd);
-    if (totalBatchBulat <= 0) {
+    if (totalHPPBatch <= 0) {
       showNotif('Total biaya produksi harus lebih dari Rp 0 untuk memposting jurnal produksi.', 'warning', 'Biaya Produksi Kosong');
       return;
     }
 
+    // Cek stok bahan untuk 1 batch (tidak dikali qtyProd lagi)
     const kurang = [];
     (m.resep || []).forEach(r => {
       const b = db.bahan.find(x => x.id === r.bahanId);
-      const butuh = r.jumlah * qtyProd;
+      const butuh = r.jumlah;
       if (!b || b.stok < butuh) {
         kurang.push(`${b ? b.nama : 'Bahan'} (butuh ${butuh}${b ? ' ' + b.satuan : ''})`);
       }
@@ -1757,17 +1763,18 @@ function simpanKalkulasiHpp() {
       return;
     }
 
+    // Potong stok bahan sesuai takaran resep 1 batch
     (m.resep || []).forEach(r => {
       const b = db.bahan.find(x => x.id === r.bahanId);
       if (b) {
-        b.stok = Math.max(0, Number((b.stok - r.jumlah * qtyProd).toFixed(4)));
+        b.stok = Math.max(0, Number((b.stok - r.jumlah).toFixed(4)));
       }
     });
 
-    const hasilJurnal = catatJurnalProduksi(m.nama, qtyProd, totalBBB * qtyProd, btkl * qtyProd, bop * qtyProd);
+    const hasilJurnal = catatJurnalProduksi(m.nama, qtyProd, totalBBBBatch, totalBTKLBatch, totalBOPBatch);
     const nilaiMasukJadi = hasilJurnal && typeof hasilJurnal.totalHPP === 'number'
       ? hasilJurnal.totalHPP
-      : totalBatchBulat;
+      : totalHPPBatch;
 
     stokJadiBaru += qtyProd;
     nilaiJadiBaru += nilaiMasukJadi;
@@ -1775,10 +1782,10 @@ function simpanKalkulasiHpp() {
 
   db.menu[idx] = {
     ...m,
-    btkl,
-    bop,
+    btkl: totalBTKLBatch,
+    bop: totalBOPBatch,
     jumlahProduksi: qtyProd,
-    hpp: totalHPP,
+    hpp: hppPerPorsi,
     hargaJual,
     stokJadi: stokJadiBaru,
     nilaiJadi: nilaiJadiBaru,
@@ -1792,8 +1799,8 @@ function simpanKalkulasiHpp() {
       ikutJurnal ? 'Hitung HPP & Produksi' : 'Simpan HPP',
       'Kalkulasi HPP',
       ikutJurnal
-        ? `Menyimpan HPP "${m.nama}" (${formatRp(totalHPP)}/porsi, jual ${formatRp(hargaJual)}) & posting produksi ${qtyProd} porsi`
-        : `Menyimpan HPP "${m.nama}" (${formatRp(totalHPP)}/porsi, jual ${formatRp(hargaJual)})`,
+        ? `Menyimpan HPP "${m.nama}" (${formatRp(hppPerPorsi)}/porsi, jual ${formatRp(hargaJual)}) & posting produksi ${qtyProd} porsi`
+        : `Menyimpan HPP "${m.nama}" (${formatRp(hppPerPorsi)}/porsi, jual ${formatRp(hargaJual)})`,
       'success'
     );
   }
@@ -1803,7 +1810,7 @@ function simpanKalkulasiHpp() {
   updateBadgeNotifHpp();
   showNotif(
     ikutJurnal
-      ? `HPP "${m.nama}" disimpan, stok bahan dipotong ${qtyProd} porsi, stok barang jadi bertambah, dan jurnal produksi tercatat.`
+      ? `HPP "${m.nama}" disimpan, stok bahan dipotong untuk 1 batch, stok barang jadi bertambah ${qtyProd} porsi, dan jurnal produksi tercatat.`
       : `HPP dan harga jual "${m.nama}" berhasil disimpan. Menu kini aktif di Kasir.`,
     'success',
     'Kalkulasi Selesai'
