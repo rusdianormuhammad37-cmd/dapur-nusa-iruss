@@ -1907,3 +1907,753 @@ function renderKalkulasiHPP() {
     hitungPreviewHpp();
   }
 }
+
+function exportBahanCSV() {
+  const notif = (pesan, tipe = 'info') => {
+    // Ganti 'showToast' jika nama fungsi Floating Toast di proyek berbeda
+    if (typeof showToast === 'function') {
+      showToast(pesan, tipe);
+    } else {
+      console.log(`[${tipe}] ${pesan}`);
+    }
+  };
+
+  const daftarBahan =
+    typeof db !== 'undefined' && Array.isArray(db.bahan) ? db.bahan : [];
+
+  if (daftarBahan.length === 0) {
+    notif('Tidak ada data bahan baku untuk diekspor.', 'warning');
+    return;
+  }
+
+  // Ubah ke ';' jika pengaturan regional Excel Indonesia menggabungkan semua kolom
+  const sep = ',';
+  const escapeCSV = (val) => {
+    const str = String(val ?? '');
+    if (
+      str.includes(sep) ||
+      str.includes('"') ||
+      str.includes('\n') ||
+      str.includes('\r')
+    ) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const rows = [
+    ['No', 'Bahan Baku', 'Satuan', 'Stok', 'Harga/Unit (Rp)', 'Total Nilai (Rp)']
+  ];
+
+  let totalNilaiPersediaan = 0;
+
+  daftarBahan.forEach((b, idx) => {
+    const stok = Number(b.stok) || 0;
+    const hargaSatuan = Number(b.hargaSatuan) || 0;
+    const hargaCsv = Number(hargaSatuan.toFixed(2));
+    const totalNilai = Math.round(stok * hargaSatuan);
+
+    totalNilaiPersediaan += totalNilai;
+
+    rows.push([
+      idx + 1,
+      b.nama || '-',
+      b.satuan || '-',
+      stok,
+      hargaCsv,
+      totalNilai
+    ]);
+  });
+
+  // Baris ringkasan total nilai persediaan
+  rows.push([]);
+  rows.push([
+    '',
+    `TOTAL (${daftarBahan.length} jenis bahan)`,
+    '',
+    '',
+    'TOTAL NILAI',
+    totalNilaiPersediaan
+  ]);
+
+  const csvContent =
+    '\uFEFF' + rows.map((row) => row.map(escapeCSV).join(sep)).join('\r\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const now = new Date();
+  const tgl = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const rawUsaha =
+    (typeof db !== 'undefined' && db.namaUsaha ? db.namaUsaha : 'NusaBiz_UMKM')
+      .trim()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-zA-Z0-9_-]/g, '') || 'NusaBiz_UMKM';
+
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `Persediaan_Bahan_${rawUsaha}_${tgl}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  notif(`Berhasil mengekspor ${daftarBahan.length} data bahan baku ke CSV.`, 'success');
+}
+
+window.exportBahanCSV = exportBahanCSV;
+
+// ===== EKSPOR & IMPOR PERSEDIAAN BAHAN (CSV) =====
+
+const imporBahanState = {
+  fileName: '',
+  matrix: [],
+  parsed: []
+};
+
+function formatAngkaCsvIndo(num, maxDesimal = 2) {
+  const val = Number(num) || 0;
+  return String(Number(val.toFixed(maxDesimal))).replace('.', ',');
+}
+
+function escapeCsvCell(val, sep = ';') {
+  const str = String(val ?? '');
+  if (str.includes(sep) || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function getSlugUsahaCsv() {
+  const nama = (typeof db !== 'undefined' && db.settings?.namaUsaha)
+    ? db.settings.namaUsaha
+    : 'Warung_Nusa_Iruss';
+  return nama.trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '') || 'NusaBiz_UMKM';
+}
+
+function unduhFileCsv(namaFile, rows, sep = ';') {
+  const csvContent = '\uFEFF' + rows.map(r => r.map(c => escapeCsvCell(c, sep)).join(sep)).join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = namaFile;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportBahanCSV() {
+  if (isPeranOperasional()) {
+    showNotif('Bagian Operasional tidak memiliki akses ekspor kartu stok gudang.', 'warning', 'Akses Dibatasi');
+    return;
+  }
+
+  const daftarBahan = Array.isArray(db.bahan) ? db.bahan : [];
+  if (daftarBahan.length === 0) {
+    showNotif('Belum ada data bahan baku untuk diekspor.', 'warning', 'Data Kosong');
+    return;
+  }
+
+  const gudang = isPeranGudang();
+  const rows = [];
+  let totalNilai = 0;
+
+  if (gudang) {
+    rows.push(['No', 'Bahan Baku', 'Satuan', 'Stok']);
+    daftarBahan.forEach((b, idx) => {
+      rows.push([
+        idx + 1,
+        b.nama || '-',
+        b.satuan || '-',
+        formatAngkaCsvIndo(b.stok, 3)
+      ]);
+    });
+  } else {
+    rows.push(['No', 'Bahan Baku', 'Satuan', 'Stok', 'Harga/Unit (Rp)', 'Total Nilai (Rp)']);
+    daftarBahan.forEach((b, idx) => {
+      const stok = Number(b.stok) || 0;
+      const harga = Number(b.hargaSatuan) || 0;
+      const nilai = Math.round(stok * harga);
+      totalNilai += nilai;
+      rows.push([
+        idx + 1,
+        b.nama || '-',
+        b.satuan || '-',
+        formatAngkaCsvIndo(stok, 3),
+        formatAngkaCsvIndo(harga, 2),
+        nilai
+      ]);
+    });
+    rows.push([]);
+    rows.push(['', `TOTAL (${daftarBahan.length} jenis bahan)`, '', '', 'TOTAL NILAI', totalNilai]);
+  }
+
+  const tgl = new Date().toISOString().slice(0, 10);
+  unduhFileCsv(`Persediaan_Bahan_${getSlugUsahaCsv()}_${tgl}.csv`, rows, ';');
+
+  if (typeof catatAuditLog === 'function') {
+    catatAuditLog('Ekspor Bahan', 'Persediaan', `Mengekspor ${daftarBahan.length} bahan baku ke CSV`, 'info');
+  }
+  showNotif(`Berhasil mengekspor ${daftarBahan.length} data bahan baku (.CSV).`, 'success', 'Ekspor Berhasil');
+}
+
+function downloadTemplateBahanCSV() {
+  const gudang = isPeranGudang();
+  const rows = gudang
+    ? [
+        ['Bahan Baku', 'Satuan', 'Stok'],
+        ['Beras Premium', 'gram', 5000],
+        ['Minyak Goreng', 'ml', 2000],
+        ['Telur Ayam', 'pcs', 30]
+      ]
+    : [
+        ['Bahan Baku', 'Satuan', 'Stok', 'Harga/Unit (Rp)'],
+        ['Beras Premium', 'gram', 5000, 15],
+        ['Minyak Goreng', 'ml', 2000, 18],
+        ['Telur Ayam', 'pcs', 30, 2000]
+      ];
+  unduhFileCsv(gudang ? 'Template_LPB_Bahan.csv' : 'Template_Impor_Bahan.csv', rows, ';');
+  showNotif('Template CSV siap diisi di Excel lalu diimpor kembali.', 'info', 'Template Diunduh');
+}
+
+function detectCsvDelimiter(text) {
+  const firstLine = (text.replace(/^\uFEFF/, '').split(/\r?\n|\r/)[0] || '');
+  const counts = { ';': 0, ',': 0, '\t': 0 };
+  let inQuotes = false;
+  for (let i = 0; i < firstLine.length; i++) {
+    const ch = firstLine[i];
+    if (ch === '"') {
+      if (inQuotes && firstLine[i + 1] === '"') i++;
+      else inQuotes = !inQuotes;
+    } else if (!inQuotes && Object.prototype.hasOwnProperty.call(counts, ch)) {
+      counts[ch]++;
+    }
+  }
+  if (counts[';'] > 0 && counts[';'] >= counts[','] && counts[';'] >= counts['\t']) return ';';
+  if (counts[','] > counts[';'] && counts[','] >= counts['\t']) return ',';
+  if (counts['\t'] > 0) return '\t';
+  return ';';
+}
+
+function parseCsvMatrix(text, delim) {
+  const src = String(text || '').replace(/^\uFEFF/, '');
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    const next = src[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delim) {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && next === '\n') i++;
+      row.push(cell.trim());
+      if (row.some(v => v !== '')) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+
+  row.push(cell.trim());
+  if (row.some(v => v !== '')) rows.push(row);
+  return rows;
+}
+
+function parseAngkaBahanCSV(raw) {
+  if (raw === null || raw === undefined) return NaN;
+  let s = String(raw).replace(/\u00A0/g, ' ').replace(/rp/gi, '').replace(/\s+/g, '').trim();
+  if (!s || s === '-') return NaN;
+
+  const hasComma = s.includes(',');
+  const hasDot = s.includes('.');
+
+  if (hasComma && hasDot) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+  } else if (hasComma) {
+    if (/^-?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+    else s = s.replace(',', '.');
+  } else if (hasDot) {
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  }
+
+  const num = Number(s);
+  return Number.isFinite(num) ? num : NaN;
+}
+
+function normHeaderBahanCSV(h) {
+  return String(h || '')
+    .toLowerCase()
+    .replace(/\(.*?\)/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function cariIndeksKolomCSV(headers, aliases) {
+  return headers.findIndex(h => aliases.includes(h));
+}
+
+function bukaModalImporBahan() {
+  if (isPeranOperasional() || isPeranAkuntansi()) {
+    showNotif('Impor bahan baku hanya tersedia untuk Pemilik Usaha dan Bagian Persediaan.', 'warning', 'Akses Dibatasi');
+    return;
+  }
+
+  const modal = document.getElementById('modal-impor-bahan');
+  if (!modal) return;
+
+  const gudang = isPeranGudang();
+  imporBahanState.fileName = '';
+  imporBahanState.matrix = [];
+  imporBahanState.parsed = [];
+
+  const fileInput = document.getElementById('input-file-impor-bahan');
+  if (fileInput) fileInput.value = '';
+
+  const labelEl = document.getElementById('impor-bahan-file-label');
+  if (labelEl) labelEl.textContent = 'Klik atau seret file .csv ke sini';
+
+  const titleEl = document.getElementById('modal-impor-bahan-title');
+  const subEl = document.getElementById('modal-impor-bahan-subtitle');
+  const modeWrap = document.getElementById('impor-bahan-mode-wrap');
+  const kasInfo = document.getElementById('impor-bahan-kas-info');
+
+  if (titleEl) titleEl.textContent = gudang ? 'Impor LPB Barang Masuk (CSV)' : 'Impor Bahan Baku (CSV)';
+  if (subEl) {
+    subEl.innerHTML = gudang
+      ? 'Setiap baris valid akan diajukan sebagai bukti barang masuk (<strong>LPB</strong>) ke Bagian Akuntansi untuk penilaian harga dan penjurnalan.'
+      : 'Mendukung file CSV berpemisah titik koma (<code>;</code>), koma (<code>,</code>), atau tab. File hasil tombol Ekspor bisa diedit di Excel lalu diimpor ulang.';
+  }
+  if (modeWrap) modeWrap.style.display = gudang ? 'none' : 'block';
+  if (kasInfo) kasInfo.textContent = gudang ? '' : `Saldo Kas saat ini: ${formatRp(db.kas)}`;
+
+  setImporAlert('');
+  document.getElementById('impor-bahan-summary').style.display = 'none';
+  document.getElementById('impor-bahan-preview-wrap').style.display = 'none';
+  const btnProses = document.getElementById('btn-proses-impor-bahan');
+  if (btnProses) {
+    btnProses.disabled = true;
+    btnProses.textContent = gudang ? 'Ajukan LPB' : 'Proses Impor';
+  }
+
+  modal.style.display = 'flex';
+}
+
+function tutupModalImporBahan() {
+  const modal = document.getElementById('modal-impor-bahan');
+  if (modal) modal.style.display = 'none';
+}
+
+function setImporAlert(pesan, tipe = 'danger') {
+  const el = document.getElementById('impor-bahan-alert');
+  if (!el) return;
+  if (!pesan) {
+    el.style.display = 'none';
+    el.textContent = '';
+    el.className = 'impor-alert';
+    return;
+  }
+  el.className = `impor-alert is-${tipe}`;
+  el.textContent = pesan;
+  el.style.display = 'block';
+}
+
+function handleDropImporBahan(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('is-dragover');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) handleFileImporBahan(file);
+}
+
+function handleFileImporBahan(file) {
+  if (!file) return;
+  if (!/\.csv$/i.test(file.name) && file.type && !file.type.includes('csv') && !file.type.includes('text')) {
+    setImporAlert('Format file harus berupa .csv (bisa disimpan dari Excel sebagai CSV UTF-8).', 'danger');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result || '');
+    const delim = detectCsvDelimiter(text);
+    const matrix = parseCsvMatrix(text, delim);
+
+    imporBahanState.fileName = file.name;
+    imporBahanState.matrix = matrix;
+
+    const labelEl = document.getElementById('impor-bahan-file-label');
+    if (labelEl) labelEl.textContent = `${file.name} (${Math.max(0, matrix.length - 1)} baris dibaca)`;
+
+    renderPratinjauImporBahan();
+  };
+  reader.onerror = () => {
+    setImporAlert('Gagal membaca file CSV. Pastikan file tidak sedang terkunci.', 'danger');
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function renderPratinjauImporBahan() {
+  const summaryEl = document.getElementById('impor-bahan-summary');
+  const previewWrap = document.getElementById('impor-bahan-preview-wrap');
+  const theadEl = document.getElementById('impor-bahan-preview-thead');
+  const tbodyEl = document.getElementById('impor-bahan-preview-tbody');
+  const btnProses = document.getElementById('btn-proses-impor-bahan');
+  const kasInfo = document.getElementById('impor-bahan-kas-info');
+
+  const gudang = isPeranGudang();
+  const mode = gudang ? 'lpb' : (document.getElementById('impor-bahan-mode')?.value || 'penyesuaian');
+  if (kasInfo) kasInfo.textContent = gudang ? '' : `Saldo Kas saat ini: ${formatRp(db.kas)}`;
+
+  setImporAlert('');
+  imporBahanState.parsed = [];
+
+  if (!imporBahanState.matrix || imporBahanState.matrix.length < 2) {
+    if (summaryEl) summaryEl.style.display = 'none';
+    if (previewWrap) previewWrap.style.display = 'none';
+    if (btnProses) btnProses.disabled = true;
+    if (imporBahanState.fileName) {
+      setImporAlert('File CSV kosong atau tidak memiliki baris data di bawah header.', 'warning');
+    }
+    return;
+  }
+
+  const headers = imporBahanState.matrix[0].map(normHeaderBahanCSV);
+  const idxNama = cariIndeksKolomCSV(headers, ['namabahanbaku', 'namabahan', 'bahanbaku', 'bahan', 'nama', 'item']);
+  const idxSatuan = cariIndeksKolomCSV(headers, ['satuanpemakaian', 'satuan', 'unit']);
+  const idxStok = cariIndeksKolomCSV(headers, ['stokfisik', 'jumlahmasuk', 'stok', 'qty', 'jumlah']);
+  const idxHarga = cariIndeksKolomCSV(headers, ['hargasatuan', 'hargaunit', 'hargaperunit', 'hargapokok', 'hargapokokperunit', 'hargabeli', 'harga']);
+  const idxTotal = cariIndeksKolomCSV(headers, ['totalnilai', 'totalharga', 'total', 'nilai', 'subtotal']);
+
+  if (idxNama < 0 || idxStok < 0) {
+    if (summaryEl) summaryEl.style.display = 'none';
+    if (previewWrap) previewWrap.style.display = 'none';
+    if (btnProses) btnProses.disabled = true;
+    setImporAlert('Kolom wajib tidak ditemukan. Minimal harus ada header "Bahan Baku" (atau "Nama") dan "Stok".', 'danger');
+    return;
+  }
+
+  const existingMap = new Map((db.bahan || []).map(b => [b.nama.toLowerCase(), b]));
+  const satuanMap = new Map((db.satuanList || []).map(s => [s.kode.toLowerCase(), s.kode]));
+  const batchSatuanMap = new Map();
+
+  let jmlValid = 0;
+  let jmlBaru = 0;
+  let jmlUpdate = 0;
+  let jmlError = 0;
+  let totalNilaiImpor = 0;
+  const satuanBaruSet = new Set();
+
+  const parsed = [];
+
+  for (let i = 1; i < imporBahanState.matrix.length; i++) {
+    const row = imporBahanState.matrix[i];
+    const nama = String(row[idxNama] ?? '').trim();
+    const namaLow = nama.toLowerCase();
+
+    // Lewati baris kosong atau baris ringkasan TOTAL dari hasil ekspor
+    if (!nama || nama === '-' || namaLow === 'total' || namaLow.startsWith('total (') || namaLow === 'grand total') {
+      continue;
+    }
+
+    const existing = existingMap.get(namaLow) || null;
+    const rawSatuan = idxSatuan >= 0 ? String(row[idxSatuan] ?? '').trim() : '';
+    const satuanLower = rawSatuan.toLowerCase();
+    const satuan = rawSatuan
+      ? (satuanMap.get(satuanLower) || satuanLower)
+      : (existing ? existing.satuan : 'gram');
+
+    const stok = parseAngkaBahanCSV(row[idxStok]);
+    let hargaSatuan = idxHarga >= 0 ? parseAngkaBahanCSV(row[idxHarga]) : NaN;
+    const totalKolom = idxTotal >= 0 ? parseAngkaBahanCSV(row[idxTotal]) : NaN;
+
+    if (!Number.isFinite(hargaSatuan) && Number.isFinite(totalKolom) && stok > 0) {
+      hargaSatuan = totalKolom / stok;
+    }
+    if (!Number.isFinite(hargaSatuan) && existing && !gudang) {
+      hargaSatuan = Number(existing.hargaSatuan) || 0;
+    }
+
+    let valid = true;
+    let pesan = '';
+
+    if (mode === 'timpa') {
+      if (!Number.isFinite(stok) || stok < 0) { valid = false; pesan = 'Stok harus >= 0'; }
+    } else {
+      if (!Number.isFinite(stok) || stok <= 0) { valid = false; pesan = 'Stok harus > 0'; }
+    }
+
+    if (valid && existing && existing.satuan.toLowerCase() !== satuan.toLowerCase()) {
+      valid = false;
+      pesan = `Satuan beda (aktif: ${existing.satuan})`;
+    }
+    if (valid && batchSatuanMap.has(namaLow) && batchSatuanMap.get(namaLow) !== satuan.toLowerCase()) {
+      valid = false;
+      pesan = `Satuan ganda dalam file (${batchSatuanMap.get(namaLow)})`;
+    }
+
+    if (valid && !gudang) {
+      if (!Number.isFinite(hargaSatuan) || hargaSatuan < 0) {
+        valid = false;
+        pesan = 'Harga/Unit belum valid';
+      } else if (mode === 'pembelian' && Math.round(stok * hargaSatuan) <= 0) {
+        valid = false;
+        pesan = 'Total pembelian harus > Rp 0';
+      }
+    }
+
+    if (valid) {
+      batchSatuanMap.set(namaLow, satuan.toLowerCase());
+      if (!satuanMap.has(satuan.toLowerCase()) && !gudang) {
+        satuanBaruSet.add(satuan.toLowerCase());
+      }
+      jmlValid++;
+      if (existing) jmlUpdate++;
+      else jmlBaru++;
+      if (!gudang) totalNilaiImpor += Math.round(stok * hargaSatuan);
+    } else {
+      jmlError++;
+    }
+
+    parsed.push({
+      baris: i + 1,
+      nama,
+      satuan,
+      stok: Number.isFinite(stok) ? stok : 0,
+      hargaSatuan: gudang ? 0 : (Number.isFinite(hargaSatuan) ? hargaSatuan : 0),
+      total: gudang ? 0 : (valid ? Math.round(stok * hargaSatuan) : 0),
+      isUpdate: Boolean(existing),
+      valid,
+      pesan: valid
+        ? (gudang ? 'Ajukan LPB' : (existing ? (mode === 'timpa' ? 'Timpa' : 'Update MA') : 'Baru'))
+        : pesan
+    });
+  }
+
+  imporBahanState.parsed = parsed;
+
+  if (summaryEl) {
+    summaryEl.style.display = 'flex';
+    const badges = [
+      `<span class="badge badge-green">${jmlValid} Valid</span>`,
+      `<span class="badge badge-blue">${jmlBaru} Baru / ${jmlUpdate} Update</span>`
+    ];
+    if (jmlError > 0) badges.push(`<span class="badge badge-danger">${jmlError} Dilewati</span>`);
+    if (!gudang) badges.push(`<span class="badge badge-warning">Total: ${formatRp(totalNilaiImpor)}</span>`);
+    if (satuanBaruSet.size > 0) badges.push(`<span class="badge badge-blue">+Satuan baru: ${escPersHtml([...satuanBaruSet].join(', '))}</span>`);
+    summaryEl.innerHTML = badges.join('');
+  }
+
+  if (theadEl && tbodyEl && previewWrap) {
+    theadEl.innerHTML = gudang
+      ? `<tr>
+          <th>#</th>
+          <th>Bahan Baku</th>
+          <th class="text-right">Jumlah</th>
+          <th>Satuan</th>
+          <th>Status</th>
+        </tr>`
+      : `<tr>
+          <th>#</th>
+          <th>Bahan Baku</th>
+          <th class="text-right">Stok</th>
+          <th>Satuan</th>
+          <th class="text-right">Harga/Unit</th>
+          <th class="text-right">Total Nilai</th>
+          <th>Status</th>
+        </tr>`;
+
+    tbodyEl.innerHTML = parsed.map(r => {
+      const badgeCls = !r.valid ? 'badge-danger' : (r.isUpdate ? 'badge-blue' : 'badge-green');
+      return gudang
+        ? `<tr class="${r.valid ? '' : 'impor-row-error'}">
+            <td>${r.baris}</td>
+            <td><strong>${escPersHtml(r.nama)}</strong></td>
+            <td class="text-right">${r.stok.toLocaleString('id-ID')}</td>
+            <td>${escPersHtml(r.satuan)}</td>
+            <td><span class="badge ${badgeCls}">${escPersHtml(r.pesan)}</span></td>
+          </tr>`
+        : `<tr class="${r.valid ? '' : 'impor-row-error'}">
+            <td>${r.baris}</td>
+            <td><strong>${escPersHtml(r.nama)}</strong></td>
+            <td class="text-right">${r.stok.toLocaleString('id-ID')}</td>
+            <td>${escPersHtml(r.satuan)}</td>
+            <td class="text-right">${formatRp(r.hargaSatuan)}</td>
+            <td class="text-right">${formatRp(r.total)}</td>
+            <td><span class="badge ${badgeCls}">${escPersHtml(r.pesan)}</span></td>
+          </tr>`;
+    }).join('');
+    previewWrap.style.display = parsed.length > 0 ? 'block' : 'none';
+  }
+
+  const kasKurang = mode === 'pembelian' && totalNilaiImpor > (Number(db.kas) || 0);
+  if (kasKurang) {
+    setImporAlert(`Saldo Kas (${formatRp(db.kas)}) tidak cukup untuk pembelian tunai sebesar ${formatRp(totalNilaiImpor)}.`, 'danger');
+  } else if (jmlError > 0 && jmlValid > 0) {
+    setImporAlert(`${jmlError} baris tidak valid akan dilewati. Periksa baris berwarna merah sebelum melanjutkan.`, 'warning');
+  }
+
+  if (btnProses) {
+    btnProses.disabled = jmlValid === 0 || kasKurang;
+    btnProses.textContent = gudang
+      ? `Ajukan ${jmlValid} LPB`
+      : `Proses Impor (${jmlValid} Baris)`;
+  }
+}
+
+function konfirmasiImporBahan() {
+  if (isPeranOperasional() || isPeranAkuntansi()) {
+    showNotif('Anda tidak memiliki izin untuk mengimpor stok bahan.', 'warning', 'Akses Dibatasi');
+    return;
+  }
+
+  const validRows = imporBahanState.parsed.filter(r => r.valid);
+  if (validRows.length === 0) {
+    showNotif('Tidak ada baris bahan baku valid untuk diproses.', 'warning', 'Data Kosong');
+    return;
+  }
+
+  const gudang = isPeranGudang();
+  const baseId = Date.now();
+
+  if (gudang) {
+    if (!Array.isArray(db.mutasiBahan)) db.mutasiBahan = [];
+    validRows.forEach((r, idx) => {
+      const existing = db.bahan.find(b => b.nama.toLowerCase() === r.nama.toLowerCase());
+      const noBukti = `LPB-${String(db.mutasiBahan.length + 1).padStart(3, '0')}`;
+      db.mutasiBahan.unshift({
+        id: baseId + idx,
+        noBukti,
+        jenis: 'masuk',
+        status: 'menunggu',
+        waktu: new Date().toLocaleString('id-ID'),
+        nama: existing ? existing.nama : r.nama,
+        satuan: existing ? existing.satuan : r.satuan,
+        qty: r.stok,
+        catatan: `Impor CSV: ${imporBahanState.fileName}`,
+        bahanId: existing ? existing.id : null
+      });
+    });
+
+    if (typeof catatAuditLog === 'function') {
+      catatAuditLog('Impor LPB CSV', 'Persediaan', `Mengajukan ${validRows.length} item LPB dari "${imporBahanState.fileName}"`, 'info');
+    }
+
+    tutupModalImporBahan();
+    saveDB();
+    showNotif(`${validRows.length} baris LPB fisik berhasil diajukan ke Bagian Akuntansi.`, 'success', 'Pengajuan Terkirim');
+    return;
+  }
+
+  const mode = document.getElementById('impor-bahan-mode')?.value || 'penyesuaian';
+  const totalNilaiBeli = validRows.reduce((s, r) => s + Math.round(r.stok * r.hargaSatuan), 0);
+
+  if (mode === 'pembelian' && (Number(db.kas) || 0) < totalNilaiBeli) {
+    showNotif('Saldo Kas tidak mencukupi untuk total pembelian CSV ini.', 'error', 'Saldo Kas Kurang');
+    return;
+  }
+
+  if (!Array.isArray(db.satuanList)) db.satuanList = [];
+  let jmlBaru = 0;
+  let jmlUpdate = 0;
+
+  validRows.forEach((r, idx) => {
+    const satuanAda = db.satuanList.find(s => s.kode.toLowerCase() === r.satuan.toLowerCase());
+    const satuanFinal = satuanAda ? satuanAda.kode : r.satuan.toLowerCase();
+    if (!satuanAda) {
+      db.satuanList.push({ kode: satuanFinal, label: satuanFinal });
+    }
+
+    const existing = db.bahan.find(b => b.nama.toLowerCase() === r.nama.toLowerCase());
+    const hargaLama = existing ? (Number(existing.hargaSatuan) || 0) : 0;
+
+    if (mode === 'pembelian') {
+      const nilaiBeli = Math.round(r.stok * r.hargaSatuan);
+      db.kas -= nilaiBeli;
+      if (existing) {
+        const nilaiLama = existing.stok * hargaLama;
+        existing.stok += r.stok;
+        existing.hargaSatuan = (nilaiLama + nilaiBeli) / existing.stok;
+        if (Math.abs(existing.hargaSatuan - hargaLama) > 0.01) tandaiMenuTerdampakHargaBahan(existing.id);
+        jmlUpdate++;
+      } else {
+        db.bahan.push({ id: baseId + idx, nama: r.nama, satuan: satuanFinal, stok: r.stok, hargaSatuan: r.hargaSatuan });
+        jmlBaru++;
+      }
+      if (typeof catatJurnalPembelian === 'function') {
+        catatJurnalPembelian(existing ? existing.nama : r.nama, r.stok, satuanFinal, nilaiBeli);
+      }
+    } else if (mode === 'timpa') {
+      const nilaiLama = existing ? existing.stok * hargaLama : 0;
+      const nilaiBaru = r.stok * r.hargaSatuan;
+      const selisih = Math.round(nilaiBaru - nilaiLama);
+      if (existing) {
+        existing.stok = r.stok;
+        existing.hargaSatuan = r.hargaSatuan;
+        if (Math.abs(existing.hargaSatuan - hargaLama) > 0.01) tandaiMenuTerdampakHargaBahan(existing.id);
+        jmlUpdate++;
+      } else {
+        db.bahan.push({ id: baseId + idx, nama: r.nama, satuan: satuanFinal, stok: r.stok, hargaSatuan: r.hargaSatuan });
+        jmlBaru++;
+      }
+      if (Math.abs(selisih) > 0 && typeof catatJurnalPenyesuaianPersediaan === 'function') {
+        catatJurnalPenyesuaianPersediaan(existing ? existing.nama : r.nama, selisih, 'Impor Koreksi CSV');
+      }
+    } else {
+      const nilaiTambah = Math.round(r.stok * r.hargaSatuan);
+      if (existing) {
+        const nilaiLama = existing.stok * hargaLama;
+        existing.stok += r.stok;
+        existing.hargaSatuan = (nilaiLama + nilaiTambah) / existing.stok;
+        if (Math.abs(existing.hargaSatuan - hargaLama) > 0.01) tandaiMenuTerdampakHargaBahan(existing.id);
+        jmlUpdate++;
+      } else {
+        db.bahan.push({ id: baseId + idx, nama: r.nama, satuan: satuanFinal, stok: r.stok, hargaSatuan: r.hargaSatuan });
+        jmlBaru++;
+      }
+      if (nilaiTambah > 0 && typeof catatJurnalPenyesuaianPersediaan === 'function') {
+        catatJurnalPenyesuaianPersediaan(existing ? existing.nama : r.nama, nilaiTambah, 'Impor Saldo Awal CSV');
+      }
+    }
+  });
+
+  hitungUlangSemuaHPP();
+
+  if (typeof catatAuditLog === 'function') {
+    const labelMode = mode === 'pembelian' ? 'Pembelian Tunai' : (mode === 'timpa' ? 'Koreksi/Opname' : 'Saldo Awal');
+    catatAuditLog(
+      'Impor Bahan CSV',
+      'Persediaan',
+      `Mode ${labelMode}: ${jmlBaru} baru, ${jmlUpdate} update dari "${imporBahanState.fileName}"`,
+      'success'
+    );
+  }
+
+  tutupModalImporBahan();
+  saveDB();
+  showNotif(
+    `${jmlBaru} bahan baru dan ${jmlUpdate} pembaruan berhasil diimpor. HPP, jurnal, dan sinkronisasi data diperbarui otomatis.`,
+    'success',
+    'Impor Berhasil'
+  );
+}
