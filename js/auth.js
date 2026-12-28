@@ -31,6 +31,8 @@ const daftarBagian = {
   }
 };
 
+let _sedangSimpanPerusahaan = false;
+
 function escAuthHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -125,33 +127,67 @@ function tampilkanStepLogin(step) {
   }
 }
 
-function prosesLoginApp(e) {
+async function prosesLoginApp(e) {
   e.preventDefault();
   const userInput = document.getElementById('login-username').value.trim().toLowerCase();
   const passInput = document.getElementById('login-password').value;
 
-  const accounts = loadAppAccounts();
-  const cocok = accounts.find(
-    a => String(a.username || '').toLowerCase() === userInput && a.password === passInput
-  );
-
-  if (!cocok) {
-    showNotif('Username atau kata sandi akun UMKM nggak sesuai.', 'error', 'Gagal Masuk');
+  if (!isSupabaseMode()) {
+    const accounts = loadAppAccounts();
+    const cocok = accounts.find(a => String(a.username || '').toLowerCase() === userInput && a.password === passInput);
+    if (!cocok) {
+      showNotif('Username atau kata sandi akun UMKM nggak sesuai.', 'error', 'Gagal Masuk');
+      return;
+    }
+    saveSession({ appUser: { username: cocok.username, nama: cocok.nama }, companyId: null, role: null });
+    e.target.reset();
+    bukaStepPerusahaan(cocok);
     return;
   }
 
-  saveSession({
-    appUser: { username: cocok.username, nama: cocok.nama },
-    companyId: null,
-    role: null
+  const { data, error } = await window.sbClient.auth.signInWithPassword({
+    email: toSupabaseEmail(userInput),
+    password: passInput
   });
 
+  if (error || !data?.user) {
+    showNotif(error?.message || 'Username/email atau kata sandi tidak sesuai.', 'error', 'Gagal Masuk');
+    return;
+  }
+
+  let { data: prof } = await window.sbClient
+    .from('profiles')
+    .select('username, nama')
+    .eq('id', data.user.id)
+    .maybeSingle();
+
+  const metaUsername = data.user.user_metadata?.username || userInput;
+  const metaNama = data.user.user_metadata?.nama || userInput;
+
+  // Lengkapi profil otomatis jika sebelumnya tertahan verifikasi email saat daftar
+  if (!prof) {
+    await window.sbClient.from('profiles').upsert({
+      id: data.user.id,
+      username: metaUsername,
+      nama: metaNama
+    });
+    prof = { username: metaUsername, nama: metaNama };
+  }
+
+  const appUser = {
+    id: data.user.id,
+    username: prof.username || metaUsername,
+    nama: prof.nama || metaNama
+  };
+
+  saveSession({ appUser, companyId: null, role: null });
+  await muatCompaniesDariSupabase();
   e.target.reset();
-  bukaStepPerusahaan(cocok);
-  showNotif(`Selamat datang, ${cocok.nama}!`, 'success', 'Berhasil Masuk');
+  bukaStepPerusahaan(appUser);
+  showNotif(`Selamat datang, ${appUser.nama}!`, 'success', 'Berhasil Masuk');
 }
 
-function prosesDaftarApp(e) {
+async function prosesDaftarApp(e) {
   e.preventDefault();
   const nama = document.getElementById('reg-nama').value.trim();
   const username = document.getElementById('reg-username').value.trim().toLowerCase();
@@ -159,41 +195,87 @@ function prosesDaftarApp(e) {
   const confirmPass = document.getElementById('reg-password-confirm').value;
 
   if (username.length < 3 || /\s/.test(username)) {
-    showNotif('Username minimal 3 karakter dan nggak boleh pakai spasi.', 'warning', 'Username Kurang Pas');
+    showNotif('Username minimal 3 karakter dan tidak boleh pakai spasi.', 'warning', 'Username Kurang Pas');
     return;
   }
-  if (password.length < 4) {
-    showNotif('Kata sandi minimal 4 karakter.', 'warning', 'Sandi Terlalu Pendek');
+  if (password.length < 6) {
+    showNotif('Kata sandi minimal 6 karakter.', 'warning', 'Sandi Terlalu Pendek');
     return;
   }
   if (password !== confirmPass) {
-    showNotif('Konfirmasi kata sandi nggak cocok.', 'warning', 'Sandi Berbeda');
+    showNotif('Konfirmasi kata sandi tidak cocok.', 'warning', 'Sandi Berbeda');
     return;
   }
 
-  const accounts = loadAppAccounts();
-  if (accounts.some(a => String(a.username || '').toLowerCase() === username)) {
-    showNotif(`Username "${username}" udah dipakai akun lain.`, 'warning', 'Username Duplikat');
+  if (!isSupabaseMode()) {
+    const accounts = loadAppAccounts();
+    if (accounts.some(a => String(a.username || '').toLowerCase() === username)) {
+      showNotif(`Username "${username}" sudah dipakai akun lain.`, 'warning', 'Username Duplikat');
+      return;
+    }
+    const akunBaru = { username, password, nama };
+    accounts.push(akunBaru);
+    saveAppAccounts(accounts);
+    saveSession({ appUser: { username, nama }, companyId: null, role: null });
+    e.target.reset();
+    bukaStepPerusahaan(akunBaru);
+    toggleFormPerusahaanBaru(true);
     return;
   }
 
-  const akunBaru = { username, password, nama };
-  accounts.push(akunBaru);
-  saveAppAccounts(accounts);
-
-  saveSession({
-    appUser: { username: akunBaru.username, nama: akunBaru.nama },
-    companyId: null,
-    role: null
+  const { data, error } = await window.sbClient.auth.signUp({
+    email: toSupabaseEmail(username),
+    password,
+    options: {
+      data: { username, nama }
+    }
   });
 
+  if (error || !data?.user) {
+    showNotif(error?.message || 'Pendaftaran gagal.', 'error', 'Gagal Daftar');
+    return;
+  }
+
+  // Jika konfirmasi email aktif di Supabase, session belum tersedia sampai user klik link email
+  if (!data.session) {
+    e.target.reset();
+    switchAuthTab('login');
+    showNotif(
+      'Akun dibuat! Silakan konfirmasi email terlebih dahulu lalu masuk lewat tab Masuk.',
+      'success',
+      'Cek Email Konfirmasi'
+    );
+    return;
+  }
+
+  const { error: profErr } = await window.sbClient.from('profiles').upsert({
+    id: data.user.id,
+    username,
+    nama
+  });
+  if (profErr) {
+    console.error('[Supabase] Gagal menyimpan profil:', profErr);
+  }
+
+  const appUser = { id: data.user.id, username, nama };
+  saveSession({ appUser, companyId: null, role: null });
+  await muatCompaniesDariSupabase();
   e.target.reset();
-  bukaStepPerusahaan(akunBaru);
+  bukaStepPerusahaan(appUser);
   toggleFormPerusahaanBaru(true);
-  showNotif('Akun UMKM berhasil dibuat. Tambahin perusahaan pertamamu yuk!', 'success', 'Pendaftaran Berhasil');
+  showNotif('Akun berhasil dibuat di cloud. Silakan tambahkan usaha pertamamu.', 'success', 'Pendaftaran Berhasil');
 }
 
-function getPerusahaanMilikUser(username) {
+function getPerusahaanMilikUser(appUserOrUsername) {
+  if (isSupabaseMode()) {
+    const list = getCloudCompaniesCache();
+    const userId = typeof appUserOrUsername === 'object' ? appUserOrUsername?.id : null;
+    if (!userId) return list;
+    return list.filter(c => !c.ownerUserId || c.ownerUserId === userId);
+  }
+  const username = typeof appUserOrUsername === 'object'
+    ? appUserOrUsername?.username
+    : appUserOrUsername;
   return loadAppCompanies().filter(c => c.ownerUsername === username);
 }
 
@@ -203,7 +285,7 @@ function bukaStepPerusahaan(appUser) {
     greet.textContent = `Halo ${appUser.nama}, pilih usaha yang mau dibuka atau bikin perusahaan baru`;
   }
   renderDaftarPerusahaan();
-  const list = getPerusahaanMilikUser(appUser.username);
+  const list = getPerusahaanMilikUser(appUser);
   toggleFormPerusahaanBaru(list.length === 0);
   tampilkanStepLogin(2);
 }
@@ -213,7 +295,7 @@ function renderDaftarPerusahaan() {
   const container = document.getElementById('company-list-container');
   if (!session?.appUser || !container) return;
 
-  const list = getPerusahaanMilikUser(session.appUser.username);
+  const list = getPerusahaanMilikUser(session.appUser);
   if (list.length === 0) {
     container.innerHTML = `
       <div class="company-empty-state">
@@ -224,7 +306,7 @@ function renderDaftarPerusahaan() {
   }
 
   container.innerHTML = list.map(co => {
-    let kas = Number(co.modalAwal) || 0;
+    let kas = typeof co.kasCloud === 'number' ? co.kasCloud : (Number(co.modalAwal) || 0);
     let totalTrx = 0;
     try {
       const savedDb = JSON.parse(localStorage.getItem(co.dbKey));
@@ -270,8 +352,10 @@ function toggleFormPerusahaanBaru(show) {
   }
 }
 
-function simpanPerusahaanBaru(e) {
+async function simpanPerusahaanBaru(e) {
   e.preventDefault();
+  if (_sedangSimpanPerusahaan) return;
+
   const session = getSession();
   if (!session?.appUser) return;
 
@@ -279,43 +363,113 @@ function simpanPerusahaanBaru(e) {
   const jenisUsaha = document.getElementById('new-co-jenis').value.trim() || 'UMKM';
   const alamatUsaha = document.getElementById('new-co-alamat').value.trim();
   const modalAwal = Math.max(0, parseFloat(document.getElementById('new-co-modal').value) || 0);
-
   if (!namaUsaha) {
     showNotif('Nama perusahaan wajib diisi.', 'warning', 'Data Belum Lengkap');
     return;
   }
 
-  const allCompanies = loadAppCompanies();
-  const duplikat = allCompanies.some(
-    c => c.ownerUsername === session.appUser.username && c.namaUsaha.toLowerCase() === namaUsaha.toLowerCase()
-  );
-  if (duplikat) {
-    showNotif(`Perusahaan "${namaUsaha}" udah ada di daftar kamu.`, 'warning', 'Nama Sudah Dipakai');
-    return;
+  const submitBtn = e.submitter || e.target.querySelector('button[type="submit"]');
+  const originalLabel = submitBtn ? submitBtn.textContent : '';
+  _sedangSimpanPerusahaan = true;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Menyimpan...';
   }
 
-  const id = `co_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-  const coBaru = {
-    id,
-    ownerUsername: session.appUser.username,
-    namaUsaha,
-    jenisUsaha,
-    alamatUsaha,
-    modalAwal,
-    dbKey: `umkmDB_${id}`,
-    isDefaultSeed: false,
-    createdAt: new Date().toISOString()
-  };
+  try {
+    const id = `co_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const dataBaru = buatDataKosongPerusahaan(namaUsaha, jenisUsaha, alamatUsaha, modalAwal);
 
-  const dataBaru = buatDataKosongPerusahaan(namaUsaha, jenisUsaha, alamatUsaha, modalAwal);
-  localStorage.setItem(coBaru.dbKey, JSON.stringify(dataBaru));
+    if (isSupabaseMode()) {
+      const { data: { user } } = await window.sbClient.auth.getUser();
+      if (!user) {
+        showNotif('Sesi login server tidak ditemukan. Silakan masuk ulang.', 'error', 'Sesi Berakhir');
+        return;
+      }
 
-  allCompanies.push(coBaru);
-  saveAppCompanies(allCompanies);
+      const { error } = await window.sbClient.from('companies').insert({
+        id,
+        owner_user_id: user.id,
+        nama_usaha: namaUsaha,
+        jenis_usaha: jenisUsaha,
+        alamat_usaha: alamatUsaha,
+        modal_awal: modalAwal,
+        kas: modalAwal,
+        catatan_struk: `Terima kasih telah berbelanja di ${namaUsaha}!`,
+        is_default_seed: false
+      });
 
-  toggleFormPerusahaanBaru(false);
-  renderDaftarPerusahaan();
-  showNotif(`Perusahaan "${namaUsaha}" berhasil ditambahin.`, 'success', 'Perusahaan Baru Siap');
+      if (error) {
+        showNotif(`Gagal membuat usaha: ${error.message}`, 'error', 'Gagal');
+        return;
+      }
+
+      // Salin settings agar dataBaru.settings.roleCodes tidak ikut terhapus
+      const payload = {
+        ...dataBaru,
+        settings: { ...dataBaru.settings }
+      };
+      delete payload.settings.roleCodes;
+
+      const { error: errSaveDb } = await window.sbClient.rpc('save_company_db', {
+        p_company_id: id,
+        p_payload: payload
+      });
+      if (errSaveDb) {
+        console.error('[Supabase] Gagal save_company_db awal:', errSaveDb);
+      }
+
+      const { error: errSetPin } = await window.sbClient.rpc('set_company_role_codes', {
+        p_company_id: id,
+        p_codes: defaultRoleCodesBase
+      });
+      if (errSetPin) {
+        console.error('[Supabase] Gagal set_company_role_codes awal:', errSetPin);
+      }
+
+      localStorage.setItem(`umkmDB_${id}`, JSON.stringify(dataBaru));
+      const loadedList = await muatCompaniesDariSupabase();
+
+      toggleFormPerusahaanBaru(false);
+      renderDaftarPerusahaan();
+
+      if (!loadedList.some(c => c.id === id)) {
+        showNotif(
+          'Data usaha sudah terkirim, tetapi belum terbaca kembali. Cek policy SELECT (RLS) tabel companies di Supabase.',
+          'warning',
+          'Perlu Cek RLS'
+        );
+      } else {
+        showNotif(`Perusahaan "${namaUsaha}" berhasil dibuat di server.`, 'success', 'Perusahaan Baru Siap');
+      }
+    } else {
+      const allCompanies = loadAppCompanies();
+      const coBaru = {
+        id,
+        ownerUsername: session.appUser.username,
+        namaUsaha,
+        jenisUsaha,
+        alamatUsaha,
+        modalAwal,
+        dbKey: `umkmDB_${id}`,
+        isDefaultSeed: false,
+        createdAt: new Date().toISOString()
+      };
+      localStorage.setItem(coBaru.dbKey, JSON.stringify(dataBaru));
+      allCompanies.push(coBaru);
+      saveAppCompanies(allCompanies);
+
+      toggleFormPerusahaanBaru(false);
+      renderDaftarPerusahaan();
+      showNotif(`Perusahaan "${namaUsaha}" berhasil ditambahkan.`, 'success', 'Perusahaan Baru Siap');
+    }
+  } finally {
+    _sedangSimpanPerusahaan = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalLabel;
+    }
+  }
 }
 
 function hapusPerusahaan(companyId, event) {
@@ -323,7 +477,7 @@ function hapusPerusahaan(companyId, event) {
   const session = getSession();
   if (!session?.appUser) return;
 
-  const milikUser = getPerusahaanMilikUser(session.appUser.username);
+  const milikUser = getPerusahaanMilikUser(session.appUser);
   if (milikUser.length <= 1) {
     showNotif('Minimal harus tersisa 1 perusahaan di akun ini.', 'warning', 'Nggak Bisa Dihapus');
     return;
@@ -335,10 +489,23 @@ function hapusPerusahaan(companyId, event) {
   showConfirm(
     `Hapus "${target.namaUsaha}"?`,
     'Semua data stok, menu, jurnal, dan transaksi perusahaan ini bakal ikut terhapus.',
-    () => {
-      localStorage.removeItem(target.dbKey);
-      const sisa = loadAppCompanies().filter(c => c.id !== companyId);
-      saveAppCompanies(sisa);
+    async () => {
+      if (isSupabaseMode()) {
+        const { error } = await window.sbClient
+          .from('companies')
+          .delete()
+          .eq('id', companyId);
+        if (error) {
+          showNotif(`Gagal menghapus di server: ${error.message}`, 'error', 'Gagal Menghapus');
+          return;
+        }
+        localStorage.removeItem(target.dbKey);
+        await muatCompaniesDariSupabase();
+      } else {
+        localStorage.removeItem(target.dbKey);
+        const sisa = loadAppCompanies().filter(c => c.id !== companyId);
+        saveAppCompanies(sisa);
+      }
 
       if (session.companyId === companyId) {
         session.companyId = null;
@@ -366,13 +533,20 @@ function resetStateWorkspace() {
   if (typeof resetPeriodeFilter === 'function') resetPeriodeFilter();
 }
 
-function pilihPerusahaan(companyId) {
+async function pilihPerusahaan(companyId) {
   const session = getSession();
   const co = getCompanyById(companyId);
-  if (!session?.appUser || !co) return;
+  if (!session?.appUser || !co) {
+    showNotif('Data perusahaan belum ditemukan. Muat ulang daftar usaha terlebih dahulu.', 'warning', 'Gagal Membuka Usaha');
+    return;
+  }
 
   resetStateWorkspace();
-  loadCompanyDB(companyId);
+  if (isSupabaseMode()) {
+    await loadCompanyDBFromSupabase(companyId);
+  } else {
+    loadCompanyDB(companyId);
+  }
 
   session.companyId = companyId;
   session.role = null;
@@ -442,33 +616,47 @@ function tutupModalKodeBagian() {
   if (modalEl) modalEl.style.display = 'none';
 }
 
-function submitKodeBagian(e) {
+async function submitKodeBagian(e) {
   e.preventDefault();
   const role = pendingRoleSelection;
   const session = getSession();
   if (!role || !session?.appUser || !session?.companyId) return;
 
   const inputCode = (document.getElementById('input-role-code')?.value || '').trim();
-  const codes = getRoleCodesForActiveCompany();
-  const expectedCode = String(codes[role] || '').trim();
 
-  if (inputCode !== expectedCode) {
-    showNotif('Kode akses bagian tidak sesuai dengan pengaturan Owner.', 'error', 'Kode Salah');
-    return;
+  if (isSupabaseMode()) {
+    const cocok = await verifikasiKodeBagianSupabase(session.companyId, role, inputCode);
+    if (!cocok) {
+      showNotif('Kode akses bagian tidak sesuai dengan pengaturan Owner.', 'error', 'Kode Salah');
+      return;
+    }
+  } else {
+    const codes = getRoleCodesForActiveCompany();
+    const expectedCode = String(codes[role] || '').trim();
+    if (inputCode !== expectedCode) {
+      showNotif('Kode akses bagian tidak sesuai dengan pengaturan Owner.', 'error', 'Kode Salah');
+      return;
+    }
   }
 
   tutupModalKodeBagian();
   session.role = role;
   saveSession(session);
-  terapkanSesiLengkap(session);
+  await terapkanSesiLengkap(session, activeCompanyId === session.companyId);
 }
 
-function terapkanSesiLengkap(session) {
+async function terapkanSesiLengkap(session, skipCloudReload = false) {
   const co = getCompanyById(session.companyId);
   const bagian = daftarBagian[session.role];
   if (!co || !bagian) return;
 
-  loadCompanyDB(co.id);
+  if (isSupabaseMode()) {
+    if (!skipCloudReload) {
+      await loadCompanyDBFromSupabase(co.id);
+    }
+  } else {
+    loadCompanyDB(co.id);
+  }
 
   const loginScreen = document.getElementById('login-screen');
   if (loginScreen) loginScreen.style.display = 'none';
@@ -492,36 +680,64 @@ function terapkanSesiLengkap(session) {
   renderAllModules();
 }
 
-function kembaliKePilihPerusahaan() {
+async function kembaliKePilihPerusahaan() {
   const session = getSession();
   if (!session?.appUser) {
     tampilkanStepLogin(1);
     return;
   }
+  if (isSupabaseMode()) {
+    await flushSyncSupabase();
+    await muatCompaniesDariSupabase();
+  }
   bukaStepPerusahaan(session.appUser);
 }
 
-function bukaGantiPerusahaan() {
+async function bukaGantiPerusahaan() {
   const session = getSession();
   if (!session?.appUser) return;
+  if (isSupabaseMode()) {
+    await flushSyncSupabase();
+    await muatCompaniesDariSupabase();
+  }
   bukaStepPerusahaan(session.appUser);
 }
 
-function bukaGantiBagian() {
+async function bukaGantiBagian() {
   const session = getSession();
   if (!session?.appUser || !session?.companyId) {
     tampilkanStepLogin(1);
     return;
   }
-  pilihPerusahaan(session.companyId);
+  if (isSupabaseMode()) {
+    await flushSyncSupabase();
+    if (!getCompanyById(session.companyId)) {
+      await muatCompaniesDariSupabase();
+    }
+  }
+  await pilihPerusahaan(session.companyId);
 }
 
-function kembaliKeLoginApp() {
+async function bersihkanSesiDanKeluar() {
+  if (isSupabaseMode()) {
+    try {
+      await flushSyncSupabase();
+      await window.sbClient.auth.signOut();
+    } catch (err) {
+      console.error('[Supabase] Gagal signOut:', err);
+    }
+    setCloudCompaniesCache([]);
+  }
+  activeCompanyId = null;
   sessionStorage.removeItem(APP_SESSION_KEY);
   sessionStorage.removeItem('dapurNusaSession');
   resetStateWorkspace();
   switchAuthTab('login');
   tampilkanStepLogin(1);
+}
+
+async function kembaliKeLoginApp() {
+  await bersihkanSesiDanKeluar();
   showNotif('Kamu udah kembali ke halaman login akun UMKM.', 'success', 'Keluar Akun');
 }
 
@@ -535,22 +751,32 @@ function prosesLogout() {
   showConfirm(
     'Keluar dari Akun UMKM?',
     'Sesi aplikasi bakal diakhiri dan kamu bakal balik ke halaman login awal.',
-    () => {
-      sessionStorage.removeItem(APP_SESSION_KEY);
-      sessionStorage.removeItem('dapurNusaSession');
-      resetStateWorkspace();
-      switchAuthTab('login');
-      tampilkanStepLogin(1);
+    async () => {
+      await bersihkanSesiDanKeluar();
       showNotif('Kamu udah berhasil keluar dari akun UMKM.', 'success', 'Logout Berhasil');
     }
   );
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const session = getSession();
   if (!session?.appUser) {
     tampilkanStepLogin(1);
     return;
+  }
+
+  if (isSupabaseMode()) {
+    const { data: { user }, error } = await window.sbClient.auth.getUser();
+    if (error || !user) {
+      sessionStorage.removeItem(APP_SESSION_KEY);
+      tampilkanStepLogin(1);
+      return;
+    }
+    if (session.appUser.id !== user.id) {
+      session.appUser.id = user.id;
+      saveSession(session);
+    }
+    await muatCompaniesDariSupabase();
   }
 
   if (!session.companyId || !getCompanyById(session.companyId)) {
@@ -559,9 +785,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (!session.role || !daftarBagian[session.role]) {
-    pilihPerusahaan(session.companyId);
+    await pilihPerusahaan(session.companyId);
     return;
   }
 
-  terapkanSesiLengkap(session);
+  await terapkanSesiLengkap(session);
 });

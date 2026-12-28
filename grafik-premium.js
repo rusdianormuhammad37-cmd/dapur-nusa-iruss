@@ -36,8 +36,13 @@ function gpxNotif(msg, type = 'info', title = 'Informasi') {
 
 function gpxCatatAudit(aksi, detail, level = 'info') {
   if (typeof catatAuditLog === 'function') {
-    catatAuditLog(aksi, 'Dashboard & Grafik', detail, level);
-  }
+    catatAuditLog(
+        'Ekspor Margin Menu',
+        'Dashboard & Grafik',
+        `Mengekspor CSV ringkasan margin (${rows.length} menu)`,
+        'info'
+    );
+ }
 }
 
 function gpxNamaUsaha() {
@@ -74,7 +79,9 @@ function gpxAmbilTanggalSaja(waktuStr) {
 }
 
 function gpxSiapkanData() {
-  const rawList = (typeof db !== 'undefined' && Array.isArray(db.penjualan)) ? db.penjualan : [];
+  const rawList = typeof getPenjualanTersaring === 'function'
+  ? getPenjualanTersaring()
+  : ((typeof db !== 'undefined' && Array.isArray(db.penjualan)) ? db.penjualan : []);
   const limitEl = document.getElementById('gpx-limit');
   const limit = limitEl ? parseInt(limitEl.value, 10) : 8;
 
@@ -1196,8 +1203,9 @@ function mgxAmbilRincianBiaya(m, totalHpp, bahanList) {
   const bbbItems = rawResep.map(it => {
     const qty = Number(it.qty ?? it.jumlah ?? it.takaran ?? 0);
     const bahan = bahanList.find(b =>
-      (it.idBahan && (b.id === it.idBahan || b.idBahan === it.idBahan)) ||
-      (it.nama && mgxNormalisasiNama(b.nama || b.name) === mgxNormalisasiNama(it.nama))
+     (it.idBahan && (b.id === it.idBahan || b.idBahan === it.idBahan)) ||
+     (it.bahanId && (b.id === it.bahanId || b.idBahan === it.bahanId)) ||
+     (it.nama && mgxNormalisasiNama(b.nama || b.name) === mgxNormalisasiNama(it.nama))
     );
     const nama = it.nama || bahan?.nama || bahan?.name || 'Bahan baku';
     const satuan = it.satuan || bahan?.satuan || 'unit';
@@ -2285,6 +2293,12 @@ function simpanRincianBtklBop(silent = false) {
   m.jumlahProduksi = porsi;
   m.porsiProduksi = porsi;
   m.hpp = totalBBB + btklPerPorsi + bopPerPorsi;
+  m.btklBopDiatur = true;
+  hppRincianState.btkl = btklListBersih.map(({ nama, jumlah, upah }) => ({ nama, jumlah, upah }));
+  hppRincianState.bop = bopListBersih.map(({ nama, nilai }) => ({ nama, nilai }));
+  renderBarisBtklHpp();
+  renderBarisBopHpp();
+  sinkronPreviewBtklBop();
 
   if (typeof catatAuditLog === 'function' && !silent) {
     catatAuditLog(

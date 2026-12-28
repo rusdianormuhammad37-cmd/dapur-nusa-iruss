@@ -145,6 +145,24 @@ const defaultCompanies = [
   }
 ];
 
+// Cache daftar perusahaan Supabase (dideklarasikan di atas agar bebas TDZ)
+let _appCompaniesCache = [];
+let _sbSyncTimer = null;
+let _sbSyncInFlight = false;
+let _sbSyncPending = false;
+
+function isSupabaseMode() {
+  return typeof isSupabaseAktif === 'function' && isSupabaseAktif() && Boolean(window.sbClient);
+}
+
+function setCloudCompaniesCache(list) {
+  _appCompaniesCache = Array.isArray(list) ? list : [];
+}
+
+function getCloudCompaniesCache() {
+  return _appCompaniesCache;
+}
+
 function loadAppAccounts() {
   try {
     const raw = JSON.parse(localStorage.getItem(APP_ACCOUNTS_KEY));
@@ -172,6 +190,10 @@ function saveAppCompanies(list) {
 }
 
 function getCompanyById(companyId) {
+  if (!companyId) return null;
+  if (isSupabaseMode()) {
+    return _appCompaniesCache.find(c => c.id === companyId) || null;
+  }
   return loadAppCompanies().find(c => c.id === companyId) || null;
 }
 
@@ -225,10 +247,9 @@ function normalisasiDB(parsed, fallbackNama = 'Warung Nusa Iruss', fallbackJenis
       statusBiaya: m.statusBiaya || (hargaJual > 0 ? 'final' : 'belum_dinilai'),
       resepDiubahOps: Boolean(m.resepDiubahOps),
       resepDiubahGudang: Boolean(m.resepDiubahGudang),
-      btkl: Math.max(0, Number(m.btkl) || 0),
-      bop: Math.max(0, Number(m.bop) || 0),
       btklList: Array.isArray(m.btklList) ? m.btklList : [],
       bopList: Array.isArray(m.bopList) ? m.bopList : [],
+      btklBopDiatur: Boolean(m.btklBopDiatur)
     };
   });
 
@@ -282,7 +303,8 @@ let db = normalisasiDB(JSON.parse(JSON.stringify(defaultData)));
 
 function getActiveDbKey() {
   const co = activeCompanyId ? getCompanyById(activeCompanyId) : null;
-  return co ? co.dbKey : 'dapurNusaDB';
+  if (co) return co.dbKey;
+  return activeCompanyId ? `umkmDB_${activeCompanyId}` : 'dapurNusaDB';
 }
 
 function loadCompanyDB(companyId) {
@@ -311,6 +333,19 @@ function loadCompanyDB(companyId) {
 
 function sinkronMetadataPerusahaanAktif() {
   if (!activeCompanyId) return;
+
+  if (isSupabaseMode()) {
+    const idx = _appCompaniesCache.findIndex(c => c.id === activeCompanyId);
+    if (idx !== -1) {
+      _appCompaniesCache[idx].namaUsaha = db.settings?.namaUsaha || _appCompaniesCache[idx].namaUsaha;
+      _appCompaniesCache[idx].jenisUsaha = db.settings?.jenisUsaha || _appCompaniesCache[idx].jenisUsaha;
+      _appCompaniesCache[idx].alamatUsaha = db.settings?.alamatUsaha ?? _appCompaniesCache[idx].alamatUsaha;
+      const labelEl = document.getElementById('active-company-label');
+      if (labelEl) labelEl.textContent = _appCompaniesCache[idx].namaUsaha;
+    }
+    return;
+  }
+
   const list = loadAppCompanies();
   const idx = list.findIndex(c => c.id === activeCompanyId);
   if (idx === -1) return;
@@ -324,10 +359,11 @@ function sinkronMetadataPerusahaanAktif() {
   if (labelEl) labelEl.textContent = list[idx].namaUsaha;
 }
 
-// Inisialisasi awal mengikuti sesi yang tersimpan di tab ini
+// Inisialisasi awal (saat mode Supabase aktif, data riil dimuat lewat DOMContentLoaded di auth.js)
 (function initAwalDB() {
   loadAppAccounts();
   loadAppCompanies();
+  if (isSupabaseMode()) return;
   try {
     const saved = JSON.parse(sessionStorage.getItem(APP_SESSION_KEY));
     if (saved?.companyId && loadCompanyDB(saved.companyId)) return;
@@ -364,6 +400,9 @@ function formatRp(angka) {
 function saveDB() {
   localStorage.setItem(getActiveDbKey(), JSON.stringify(db));
   renderAllModules();
+  if (typeof jadwalkanSyncSupabase === 'function') {
+    jadwalkanSyncSupabase();
+  }
 }
 
 function switchTab(tabId, btn) {
@@ -595,8 +634,10 @@ function renderAllModules() {
   if (typeof renderPersediaan === 'function') renderPersediaan();
   if (typeof renderKalkulasiHPP === 'function') renderKalkulasiHPP();
   if (typeof renderTabelBtklBop === 'function') renderTabelBtklBop();
+  if (typeof renderMarginOtomatis === 'function') renderMarginOtomatis();
   if (typeof renderKasirMenu === 'function') renderKasirMenu();
   if (typeof renderAkuntansi === 'function') renderAkuntansi();
+  if (typeof renderGrafikOmzetPremium === 'function') renderGrafikOmzetPremium();
 }
 
 function showNotif(pesan, tipe = 'success', judul = '') {
@@ -825,14 +866,159 @@ function catatAuditLog(aksi, modul, detail = '', severity = 'info') {
     user: session?.appUser?.nama || 'Pengguna Lokal',
     role,
     roleLabel: roleLabelMap[role] || role,
-    modul,      // Contoh: 'Persediaan', 'Menu & Resep', 'Kalkulasi HPP', 'Kasir POS', 'Akuntansi'
-    aksi,       // Contoh: 'Tambah Bahan', 'Ubah Resep', 'Hapus Menu'
-    detail,     // Deskripsi ringkas perubahan
-    severity    // 'info' | 'warning' | 'danger'
+    modul,
+    aksi,
+    detail,
+    severity
   });
 
-  // Batasi maksimal 300 log terakhir agar localStorage tetap ringan
   if (db.auditLog.length > 300) {
     db.auditLog = db.auditLog.slice(0, 300);
   }
+}
+
+/* ===== ADAPTER SUPABASE (CLOUD POSTGRESQL) ===== */
+async function muatCompaniesDariSupabase() {
+  if (!isSupabaseMode()) return loadAppCompanies();
+  const { data: { user } } = await window.sbClient.auth.getUser();
+  if (!user) return [];
+
+  const { data, error } = await window.sbClient
+    .from('companies')
+    .select('id, owner_user_id, nama_usaha, jenis_usaha, alamat_usaha, modal_awal, kas, is_default_seed, created_at')
+    .eq('owner_user_id', user.id)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    console.error('[Supabase] Gagal memuat daftar perusahaan:', error);
+    if (typeof showNotif === 'function') {
+      showNotif(`Gagal memuat daftar perusahaan dari server: ${error.message}`, 'error', 'Gagal Memuat');
+    }
+    return [];
+  }
+
+  const mapped = (data || []).map(row => ({
+    id: row.id,
+    ownerUserId: row.owner_user_id,
+    namaUsaha: row.nama_usaha,
+    jenisUsaha: row.jenis_usaha,
+    alamatUsaha: row.alamat_usaha,
+    modalAwal: Number(row.modal_awal) || 0,
+    kasCloud: Number(row.kas) || 0,
+    dbKey: `umkmDB_${row.id}`,
+    isDefaultSeed: Boolean(row.is_default_seed),
+    createdAt: row.created_at
+  }));
+
+  setCloudCompaniesCache(mapped);
+  return mapped;
+}
+
+async function loadCompanyDBFromSupabase(companyId) {
+  if (!isSupabaseMode()) return loadCompanyDB(companyId);
+
+  const co = getCloudCompaniesCache().find(c => c.id === companyId) || getCompanyById(companyId);
+  if (!co) return false;
+
+  activeCompanyId = co.id;
+  const { data, error } = await window.sbClient.rpc('load_company_db', {
+    p_company_id: co.id
+  });
+
+  if (error) {
+    console.error('[Supabase] Gagal memuat DB perusahaan:', error);
+    showNotif('Gagal mengambil data terbaru dari server. Menampilkan cache lokal.', 'warning', 'Sinkronisasi Tertunda');
+    return loadCompanyDB(companyId);
+  }
+
+  db = normalisasiDB(data, co.namaUsaha, co.jenisUsaha, co.alamatUsaha);
+  hitungUlangSemuaHPP();
+  localStorage.setItem(getActiveDbKey(), JSON.stringify(db));
+  return true;
+}
+
+async function syncCompanyDBToSupabase() {
+  if (!isSupabaseMode() || !activeCompanyId) return;
+  const { data: { session } } = await window.sbClient.auth.getSession();
+  if (!session) return;
+
+  if (_sbSyncInFlight) {
+    _sbSyncPending = true;
+    return;
+  }
+
+  _sbSyncInFlight = true;
+  try {
+    const payload = { ...db };
+    if (payload.settings) {
+      payload.settings = { ...payload.settings };
+      delete payload.settings.roleCodes;
+    }
+
+    const { error } = await window.sbClient.rpc('save_company_db', {
+      p_company_id: activeCompanyId,
+      p_payload: payload
+    });
+    if (error) {
+      console.error('[Supabase] Gagal sync DB:', error);
+      showNotif(`Data lokal aman, tetapi gagal sinkron ke server: ${error.message}`, 'warning', 'Sync Cloud Gagal');
+    }
+  } finally {
+    _sbSyncInFlight = false;
+    if (_sbSyncPending) {
+      _sbSyncPending = false;
+      syncCompanyDBToSupabase();
+    }
+  }
+}
+
+async function flushSyncSupabase() {
+  if (_sbSyncTimer) {
+    clearTimeout(_sbSyncTimer);
+    _sbSyncTimer = null;
+  }
+  await syncCompanyDBToSupabase();
+}
+
+function jadwalkanSyncSupabase() {
+  if (!isSupabaseMode() || !activeCompanyId) return;
+  clearTimeout(_sbSyncTimer);
+  _sbSyncTimer = setTimeout(() => {
+    syncCompanyDBToSupabase();
+  }, 450);
+}
+
+window.addEventListener('beforeunload', () => {
+  if (_sbSyncTimer) {
+    clearTimeout(_sbSyncTimer);
+    syncCompanyDBToSupabase();
+  }
+});
+
+async function simpanKodeBagianKeSupabase(companyId, roleCodes) {
+  if (!isSupabaseMode() || !companyId) return true;
+  const { error } = await window.sbClient.rpc('set_company_role_codes', {
+    p_company_id: companyId,
+    p_codes: roleCodes
+  });
+  if (error) {
+    console.error('[Supabase] Gagal update kode bagian:', error);
+    showNotif('Gagal menyimpan kode akses bagian ke server.', 'error', 'Gagal Menyimpan');
+    return false;
+  }
+  return true;
+}
+
+async function verifikasiKodeBagianSupabase(companyId, role, inputCode) {
+  if (!isSupabaseMode() || !companyId) return false;
+  const { data, error } = await window.sbClient.rpc('verify_role_code', {
+    p_company_id: companyId,
+    p_role: role,
+    p_code: inputCode
+  });
+  if (error) {
+    console.error('[Supabase] Gagal verifikasi kode bagian:', error);
+    return false;
+  }
+  return Boolean(data);
 }

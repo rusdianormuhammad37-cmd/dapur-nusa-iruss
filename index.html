@@ -963,7 +963,19 @@
         </div>
 
         <div class="card">
-          <h3>Kartu Stok Gudang Saat Ini</h3><br>
+          <div class="card-header-flex persediaan-card-head">
+            <h3>Kartu Stok Gudang Saat Ini</h3>
+            <span id="persediaan-count-badge" class="badge badge-blue">0 Jenis Bahan</span>
+          </div>
+
+          <div id="persediaan-total-bar" class="persediaan-total-bar">
+            <div>
+              <div class="persediaan-total-label">Total Nilai Persediaan Keseluruhan</div>
+              <div id="persediaan-total-sub" class="persediaan-total-sub">0 jenis bahan baku tercatat</div>
+            </div>
+            <strong id="persediaan-total-nilai" class="persediaan-total-val">Rp&nbsp;0</strong>
+          </div>
+
           <div class="table-scroll">
             <table>
               <thead id="thead-tabel-bahan">
@@ -976,6 +988,7 @@
                 </tr>
               </thead>
               <tbody id="tabel-bahan"></tbody>
+              <tfoot id="tfoot-tabel-bahan"></tfoot>
             </table>
           </div>
         </div>
@@ -1219,16 +1232,17 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="bukaBtklBopDariHpp()">Atur Rincian BTKL &amp; BOP</button>
             </div>
 
-            <div class="inline-input-group" style="margin-bottom: 16px;">
+            <div class="inline-input-group" style="margin-bottom: 6px;">
               <div style="flex: 1;">
                 <label for="hpp-btkl">Biaya Tenaga Kerja / Porsi (BTKL)</label>
-                <input type="number" id="hpp-btkl" value="2000" min="0" oninput="hitungPreviewHpp()" />
+                <input type="number" id="hpp-btkl" class="input-locked" value="0" min="0" readonly tabindex="-1" aria-readonly="true" title="Otomatis dari menu Input BTKL &amp; BOP" />
               </div>
               <div style="flex: 1;">
                 <label for="hpp-bop">Biaya Kemasan &amp; Gas / Porsi (BOP)</label>
-                <input type="number" id="hpp-bop" value="1500" min="0" oninput="hitungPreviewHpp()" />
+                <input type="number" id="hpp-bop" class="input-locked" value="0" min="0" readonly tabindex="-1" aria-readonly="true" title="Otomatis dari menu Input BTKL &amp; BOP" />
               </div>
             </div>
+            <p class="hpp-locked-hint">Nilai BTKL &amp; BOP otomatis diambil dari menu <strong>Input BTKL &amp; BOP</strong> dan tidak bisa diedit langsung di sini.</p>
 
             <div class="hpp-preview-box">
               <div class="hpp-breakdown-grid">
@@ -1823,6 +1837,8 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="toast-container"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
   <script src="js/database.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/persediaan.js"></script>

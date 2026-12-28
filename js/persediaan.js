@@ -1315,12 +1315,23 @@ function renderPersediaan() {
   bahanTbody.innerHTML = '';
   selectBahan.innerHTML = '';
 
+  const tfootBahan = document.getElementById('tfoot-tabel-bahan');
+  const countBadge = document.getElementById('persediaan-count-badge');
+  const totalBar = document.getElementById('persediaan-total-bar');
+  const totalSub = document.getElementById('persediaan-total-sub');
+  const totalValEl = document.getElementById('persediaan-total-nilai');
+
+  let totalNilaiPersediaan = 0;
+
   if (db.bahan.length === 0) {
     const colCount = gudang ? 4 : 5;
     bahanTbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align: center; color: var(--text-muted); padding: 18px;">Belum ada bahan baku tercatat.</td></tr>`;
     selectBahan.innerHTML = `<option value="">-- Belum ada bahan baku --</option>`;
   } else {
     db.bahan.forEach(b => {
+      const nilaiItem = (Number(b.stok) || 0) * (Number(b.hargaSatuan) || 0);
+      totalNilaiPersediaan += nilaiItem;
+
       if (gudang) {
         const pendingMasuk = (db.mutasiBahan || [])
           .filter(m => m.status === 'menunggu' && m.jenis === 'masuk' && m.nama.toLowerCase() === b.nama.toLowerCase())
@@ -1349,7 +1360,7 @@ function renderPersediaan() {
             <td><strong>${escPersHtml(b.nama)}</strong></td>
             <td class="text-right">${b.stok.toLocaleString('id-ID')}&nbsp;${escPersHtml(b.satuan)}</td>
             <td class="text-right">${formatRp(b.hargaSatuan)}</td>
-            <td class="text-right">${formatRp(b.stok * b.hargaSatuan)}</td>
+            <td class="text-right">${formatRp(nilaiItem)}</td>
             <td class="text-right" style="white-space: nowrap;">
               ${akun
                 ? `<button type="button" class="btn btn-outline btn-sm" onclick="bukaEditBahan(${b.id})">Koreksi Nilai</button>`
@@ -1364,6 +1375,31 @@ function renderPersediaan() {
         ? `<option value="${b.id}">${escPersHtml(b.nama)} (Stok: ${b.stok.toLocaleString('id-ID')} ${escPersHtml(b.satuan)})</option>`
         : `<option value="${b.id}">${escPersHtml(b.nama)} — ${formatRp(b.hargaSatuan)} / ${escPersHtml(b.satuan)}</option>`;
     });
+  }
+
+  if (countBadge) {
+    countBadge.textContent = `${db.bahan.length} Jenis Bahan`;
+  }
+
+  const tampilNilai = !gudang && !ops;
+  if (totalBar) totalBar.style.display = tampilNilai ? 'flex' : 'none';
+  if (totalSub) totalSub.textContent = `${db.bahan.length} jenis bahan baku tercatat`;
+  if (totalValEl) totalValEl.textContent = formatRp(totalNilaiPersediaan);
+
+  if (tfootBahan) {
+    if (tampilNilai) {
+      tfootBahan.style.display = '';
+      tfootBahan.innerHTML = `
+        <tr class="persediaan-tfoot-row">
+          <td colspan="3" class="text-right">Total Nilai Keseluruhan</td>
+          <td class="text-right">${formatRp(totalNilaiPersediaan)}</td>
+          <td></td>
+        </tr>
+      `;
+    } else {
+      tfootBahan.style.display = 'none';
+      tfootBahan.innerHTML = '';
+    }
   }
 
   const menuTbody = document.getElementById('tabel-menu');
@@ -1481,8 +1517,25 @@ function bukaHalamanHpp(btn) {
   renderKalkulasiHPP();
 }
 
+function getBiayaKonversiMenu(m) {
+  if (!m) return { btkl: 0, bop: 0 };
+  const punyaRincian =
+    (Array.isArray(m.btklList) && m.btklList.length > 0) ||
+    (Array.isArray(m.bopList) && m.bopList.length > 0) ||
+    m.btklBopDiatur === true;
+  const belumPernahDinilai =
+    !punyaRincian &&
+    m.statusBiaya === 'belum_dinilai' &&
+    (Number(m.btkl) || 0) === 0 &&
+    (Number(m.bop) || 0) === 0;
+  return {
+    btkl: belumPernahDinilai ? (Number(db.settings?.defaultBtkl ?? 2000) || 0) : Math.max(0, Number(m.btkl) || 0),
+    bop: belumPernahDinilai ? (Number(db.settings?.defaultBop ?? 1500) || 0) : Math.max(0, Number(m.bop) || 0)
+  };
+}
+
 function pilihMenuUntukHpp(menuId) {
-  const m = db.menu.find(item => item.id === menuId);
+  const m = db.menu.find(item => String(item.id) === String(menuId));
   if (!m) return;
 
   const setVal = (id, val) => {
@@ -1498,18 +1551,11 @@ function pilihMenuUntukHpp(menuId) {
     if (el) el.style.display = show ? mode : 'none';
   };
 
-  const punyaRincian =
-    (Array.isArray(m.btklList) && m.btklList.length > 0) ||
-    (Array.isArray(m.bopList) && m.bopList.length > 0);
-  const belumPernahDinilai =
-    !punyaRincian &&
-    m.statusBiaya === 'belum_dinilai' &&
-    (Number(m.btkl) || 0) === 0 &&
-    (Number(m.bop) || 0) === 0;
+  const { btkl, bop } = getBiayaKonversiMenu(m);
   setVal('hpp-menu-id', m.id);
   setVal('hpp-menu-nama', m.nama);
-  setVal('hpp-btkl', belumPernahDinilai ? (db.settings?.defaultBtkl ?? 2000) : (m.btkl ?? 0));
-  setVal('hpp-bop', belumPernahDinilai ? (db.settings?.defaultBop ?? 1500) : (m.bop ?? 0));
+  setVal('hpp-btkl', btkl);
+  setVal('hpp-bop', bop);
   setVal('hpp-jumlah-produksi', m.jumlahProduksi || 1);
   setVal('hpp-harga-jual', m.hargaJual > 0 ? m.hargaJual : '');
 
@@ -1573,8 +1619,11 @@ function hitungPreviewHpp() {
     totalBBB = hitungTotalBBBMenu(m);
   }
 
-  const btkl = Math.max(0, parseFloat(document.getElementById('hpp-btkl')?.value) || 0);
-  const bop = Math.max(0, parseFloat(document.getElementById('hpp-bop')?.value) || 0);
+  const { btkl, bop } = getBiayaKonversiMenu(m);
+  const btklEl = document.getElementById('hpp-btkl');
+  const bopEl = document.getElementById('hpp-bop');
+  if (btklEl) btklEl.value = btkl;
+  if (bopEl) bopEl.value = bop;
   const qtyProd = Math.max(1, parseInt(document.getElementById('hpp-jumlah-produksi')?.value, 10) || 1);
 
   const totalHPP = totalBBB + btkl + bop;
@@ -1625,8 +1674,7 @@ function pakaiHargaRekomendasiHpp() {
   const m = db.menu.find(item => item.id === idVal);
   if (!m) return;
 
-  const btkl = parseFloat(document.getElementById('hpp-btkl')?.value) || 0;
-  const bop = parseFloat(document.getElementById('hpp-bop')?.value) || 0;
+  const { btkl, bop } = getBiayaKonversiMenu(m);
   if (btkl < 0 || bop < 0) {
     showNotif('Nilai BTKL dan BOP tidak boleh negatif.', 'warning', 'Nominal Tidak Valid');
     return;
@@ -1652,10 +1700,7 @@ function simpanKalkulasiHpp() {
   if (idx === -1) return;
 
   const m = db.menu[idx];
-  const rawBtkl = document.getElementById('hpp-btkl')?.value;
-  const rawBop = document.getElementById('hpp-bop')?.value;
-  const btkl = rawBtkl === '' || rawBtkl === undefined ? 0 : parseFloat(rawBtkl);
-  const bop = rawBop === '' || rawBop === undefined ? 0 : parseFloat(rawBop);
+  const { btkl, bop } = getBiayaKonversiMenu(m);
   const qtyProd = Math.max(1, parseInt(document.getElementById('hpp-jumlah-produksi')?.value, 10) || 1);
   const hargaJual = parseFloat(document.getElementById('hpp-harga-jual')?.value) || 0;
   const ikutJurnal = document.getElementById('hpp-catat-jurnal')?.checked === true;
@@ -1842,8 +1887,16 @@ function renderKalkulasiHPP() {
     }
   }
 
-  const activeId = parseInt(document.getElementById('hpp-menu-id')?.value, 10);
-  if (activeId && db.menu.some(m => m.id === activeId)) {
+  const activeId = document.getElementById('hpp-menu-id')?.value;
+  const activeMenu = activeId ? db.menu.find(m => String(m.id) === String(activeId)) : null;
+  if (activeMenu) {
+    const { btkl, bop } = getBiayaKonversiMenu(activeMenu);
+    const btklEl = document.getElementById('hpp-btkl');
+    const bopEl = document.getElementById('hpp-bop');
+    const qtyEl = document.getElementById('hpp-jumlah-produksi');
+    if (btklEl) btklEl.value = btkl;
+    if (bopEl) bopEl.value = bop;
+    if (qtyEl) qtyEl.value = Math.max(1, parseInt(activeMenu.jumlahProduksi || activeMenu.porsiProduksi || 1, 10) || 1);
     hitungPreviewHpp();
   }
 }
